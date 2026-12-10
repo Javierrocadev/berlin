@@ -1,0 +1,87 @@
+{
+  "uvChannel": 1,
+  "encoding": "sRGB",
+  "flipY": false,
+  "atlases": {
+    "floor": {
+      "file": "lightmap_floor.webp",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "lightMapIntensity": 3.75,
+      "meshes": [
+        "Arch_Floor"
+      ],
+      "materials": [
+        "P3_marble_dark__floor",
+        "P3_marble_cream__floor",
+        "P3_marble_red__floor"
+      ]
+    },
+    "walls": {
+      "file": "lightmap_walls.webp",
+      "resolution": [
+        2048,
+        2048
+      ],
+      "lightMapIntensity": 4.0,
+      "meshes": [
+        "Arch_Walls"
+      ],
+      "materials": [
+        "P3_terracotta__walls",
+        "P3_dado_green__walls",
+        "P3_frieze_green__walls",
+        "P3_gold__walls",
+        "P3_marble_dark__walls",
+        "P3_marble_cream__walls",
+        "P3_plaster_ceiling__walls",
+        "P3_vestibule_teal__walls",
+        "P3_Greek_Key__walls",
+        "P3_white_plaster__walls"
+      ]
+    },
+    "ceiling": {
+      "file": "lightmap_ceiling.webp",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "lightMapIntensity": 3.25,
+      "meshes": [
+        "Arch_Ceiling"
+      ],
+      "materials": [
+        "P3_plaster_ceiling__ceiling"
+      ]
+    },
+    "furniture": {
+      "file": "lightmap_furniture.webp",
+      "resolution": [
+        1024,
+        1024
+      ],
+      "lightMapIntensity": 8.0,
+      "meshes": [
+        "Arch_Window_Structure",
+        "Furniture_Bench",
+        "DieWelle_Mitered_Acanthus_Frame"
+      ],
+      "materials": [
+        "P3_white_plaster__furniture",
+        "P3_dark_bronze_mullion__furniture",
+        "P3_radiator_dark__furniture",
+        "P3_bench_walnut__furniture",
+        "P3_bench_cream__furniture",
+        "P3_gold_frame__furniture"
+      ]
+    }
+  },
+  "excludedMeshes": [
+    "DieWelle_Canvas",
+    "DieWelle_Museum_Title_Plaque",
+    "Arch_Window_Blinds",
+    "Arch_Ornament_Trim"
+  ]
+}

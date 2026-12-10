@@ -1,4 +1,4 @@
-"""Phase 3 reconstruction, preserving the v0.3 footprint and floor algorithm.
+"""Phase 4 editable reconstruction, preserving the v0.3 footprint and floor algorithm.
 
 Run: blender --background --python reconstruction/scripts/build_museum.py
 The blockout module supplies immutable construction primitives and calibrated
@@ -8,7 +8,6 @@ Only scene-config.json and camera-config.json supply scene measurements.
 from __future__ import annotations
 import json
 import math
-import struct
 import sys
 from pathlib import Path
 import bpy
@@ -22,7 +21,7 @@ ROOT = base.ROOT
 MATERIALS = ROOT / "blender/materials"
 BLEND_OUT = ROOT / "blender/models/museum.blend"
 GLB_OUT = ROOT / "public/models/museum.glb"
-RENDERS = ROOT / "blender/renders/phase3"
+RENDERS = ROOT / "blender/renders/phase4"
 v = base.v
 
 
@@ -56,7 +55,7 @@ def materials():
         raise FileNotFoundError(f'Generate plaque texture first: {plaque_path.name}')
     specs={
         "terracotta":((.36,.062,.028,1),.82,0),
-        "dado_green":((.016,.034,.018,1),.50,0),
+        "dado_green":((.020,.044,.023,1),.38,0),
         "frieze_green":((.055,.072,.038,1),.62,0),
         "gold":((.48,.34,.095,1),.34,.85),
         "gold_frame":((.58,.41,.11,1),.30,.88),
@@ -75,7 +74,7 @@ def materials():
     }
     mats={k:base.make_pbr_material("P3_"+k,c,r,m) for k,(c,r,m) in specs.items()}
     for key,tex in (("terracotta","terracotta_plaster"),("frieze_green","frieze_scroll"),("gold_frame","frame_acanthus"),("plaster_ceiling","ceiling_coffer"),("bench_walnut","walnut")):
-        textured(mats[key],tex)
+        textured(mats[key],tex,strength=1.4 if key=="plaster_ceiling" else 1)
     for key in ("marble_red","marble_dark","marble_cream"): textured(mats[key],key)
     mats["trim"]=textured(base.make_pbr_material("P3_Greek_Key",(.5,.4,.15,1)),"dado_trim")
     mats["plaque_face"]=base.make_pbr_material("P3_plaque_face",(.107,.045,.011,1),.42,.20)
@@ -416,32 +415,50 @@ def navigation(cfg,cam_cfg,col):
     return cameras
 
 
-def verify_glb(path):
-    data=path.read_bytes();magic,version,size=struct.unpack_from('<4sII',data)
-    assert magic==b'glTF' and version==2 and size==len(data)
-    count,kind=struct.unpack_from('<II',data,12);assert kind==0x4E4F534A
-    doc=json.loads(data[20:20+count]);names=[n.get('name','') for n in doc.get('nodes',[])]
-    assert not any(n.startswith(('Nav_','cam_')) for n in names), 'Navigation/camera export leak'
-    assert not doc.get('cameras'), 'Unexpected camera payload'
-    result={'valid_glb':True,'version':version,'bytes':size,'nodes':len(names),'navigation_nodes':0,'camera_nodes':0,'embedded_images':len(doc.get('images',[]))}
-    (ROOT/'reconstruction/validation/phase3-export-check.json').write_text(json.dumps(result,indent=2),encoding='utf-8')
-    print(result)
+def refine_lighting(cfg, col):
+    """Keep the complete daylight emitter in front of the blind plane."""
+    obj = bpy.data.objects['Light_Window_Daylight']
+    obj.location = (0, -.10, 2.95)
+    obj.data.size = 3.45
+    obj.data.size_y = 2.85
+    obj.data.energy = 540
+    obj.data.color = (.95, .98, 1.0)
+    obj.rotation_quaternion = Vector((0, math.cos(math.radians(6)), -math.sin(math.radians(6)))).to_track_quat('-Z', 'Y')
+    obj.visible_camera = False
+    assert obj.location.y - obj.data.size_y / 2 * math.sin(math.radians(6)) > -.32
+    apse = bpy.data.objects['Light_Apse_Fill']
+    apse.data.size = apse.data.size_y = 2.2
+    apse.data.energy = 115
+    # The original high tilted emitter intersects the curved apse crown.
+    apse.location = (0, 9.65, 4.35)
+    apse.visible_camera = False
+    apse.visible_glossy = False
+    ceil_fill = bpy.data.objects['Light_Ceiling_Fill']
+    ceil_fill.data.energy = 175
+    ceil_fill.visible_camera = False
+    ceil_fill.visible_glossy = False
+    # Constant translucent daylight exports faithfully without procedural nodes.
+    blind = bpy.data.materials['P3_blind_backlit'].node_tree.nodes.get('Principled BSDF')
+    blind.inputs['Emission Color'].default_value = (.75, .86, .90, 1)
+    blind.inputs['Emission Strength'].default_value = 1.7
 
 
-def ceiling_bounce(cfg,col):
-    """Broad reflected daylight supplements the bounded-bounce Cycles setup.
-
-    The inherited downward fills leave an unlit rectangle on the flat vault.
-    This upward-only soft fill represents the missing higher-order floor bounce.
-    Lighting is intentionally outside the web-export architecture allowlist.
-    """
-    light=bpy.data.lights.new('Light_Ceiling_Reflected_Daylight','AREA')
-    light.shape='RECTANGLE';light.size=2.2
-    light.size_y=v(cfg['room']['straight_wall_end_y_m'])-.8
-    light.energy=150;light.color=(1,.98,.92)
-    obj=bpy.data.objects.new(light.name,light);base.link_obj(obj,col)
-    obj.location=(0,v(cfg['room']['straight_wall_end_y_m'])/2,v(cfg['elevations']['cornice_top_z_m'])-.2)
-    obj.rotation_mode='QUATERNION';obj.rotation_quaternion=Vector((0,0,1)).to_track_quat('-Z','Y')
+def ceiling_bounce(cfg, col):
+    """Soft floor-height uplight avoids the former near-ceiling rectangle."""
+    light = bpy.data.lights.new('Light_Ceiling_Reflected_Daylight', 'AREA')
+    light.shape = 'RECTANGLE'
+    light.size = 4.0
+    light.size_y = 10.0
+    light.spread = math.radians(150)
+    light.energy = 260
+    light.color = (1, .975, .93)
+    obj = bpy.data.objects.new(light.name, light)
+    base.link_obj(obj, col)
+    obj.location = (0, v(cfg['room']['straight_wall_end_y_m']) / 2, .70)
+    obj.rotation_mode = 'QUATERNION'
+    obj.rotation_quaternion = Vector((0, 0, 1)).to_track_quat('-Z', 'Y')
+    obj.visible_camera = False
+    obj.visible_glossy = False
 
 
 def main():
@@ -457,21 +474,17 @@ def main():
     ceiling(cfg,mats,cols['Architecture_Ceiling']);frame(cfg,mats,cols['Artwork_DieWelle'])
     for obj in bpy.data.objects:
         if obj.type=='MESH':projected_uv(obj)
-    base.build_lighting(cfg,cols['Lighting']);ceiling_bounce(cfg,cols['Lighting']);cams=base.setup_cameras(cam_cfg,cols['Validation_Cameras']);navcams=navigation(cfg,cam_cfg,cols['Navigation_Guides'])
-    base.configure_cycles();scene=bpy.context.scene;scene.cycles.samples=64
+    base.build_lighting(cfg,cols['Lighting']);refine_lighting(cfg,cols['Lighting']);ceiling_bounce(cfg,cols['Lighting']);cams=base.setup_cameras(cam_cfg,cols['Validation_Cameras']);navcams=navigation(cfg,cam_cfg,cols['Navigation_Guides'])
+    base.configure_cycles();scene=bpy.context.scene;scene.cycles.samples=64;scene.view_settings.exposure=-.35
     scene.camera=navcams[0][0];scene.render.resolution_x=1280;scene.render.resolution_y=720;scene.render.resolution_percentage=100
     for path in (BLEND_OUT.parent,GLB_OUT.parent,RENDERS,ROOT/'reconstruction/validation'):path.mkdir(parents=True,exist_ok=True)
     bpy.ops.file.pack_all();bpy.ops.wm.save_as_mainfile(filepath=str(BLEND_OUT))
-    bpy.ops.object.select_all(action='DESELECT')
-    for name in names[:6]:
-        for obj in cols[name].all_objects:obj.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=str(GLB_OUT),export_format='GLB',use_selection=True,export_apply=True,export_cameras=False,export_lights=False)
-    verify_glb(GLB_OUT)
+    # Final web GLBs are exclusively produced by bake_and_export_web.py.
     scene.render.image_settings.file_format='PNG'
     for cam,w,h,name in cams+navcams:
         scene.camera=cam;scene.render.resolution_x=w;scene.render.resolution_y=h;scene.render.filepath=str(RENDERS/f'{name}.png')
         print(f'Rendering {name} ({w}x{h})',flush=True);bpy.ops.render.render(write_still=True)
-    print('Phase 3 complete; blockout outputs preserved.',flush=True)
+    print('Phase 4 complete; blockout outputs preserved.',flush=True)
 
 
 if __name__=='__main__':main()

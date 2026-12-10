@@ -157,7 +157,7 @@ def main():
     broad=periodic_noise(18)*.025
     for name,color in (("marble_red",[.52,.285,.18]),("marble_dark",[.16,.205,.15]),("marble_cream",[.70,.68,.56])):
         col=np.array(color)+broad[...,None]+veins[...,None]*.12
-        maps(name,.5+veins*.025,col,.30+veins*.03,strength=.4)
+        maps(name,.5+veins*.025,col,.16+veins*.05,strength=.4)
     phase=2*np.pi*(24*Y)+.6*np.sin(2*np.pi*X)+.3*np.sin(2*np.pi*(3*X+Y))
     grain=np.sin(phase)*.5+np.sin(phase*3)*.18
     maps("walnut",.5+grain*.04,np.array([.29,.17,.078])+grain[...,None]*.027,.36+grain*.03,strength=.6)

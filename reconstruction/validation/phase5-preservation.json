@@ -1,0 +1,11 @@
+{
+  "sha256": {
+    "blender/models/museum.blend": "c2649c093adb597c4538f6c07fd83e668dd4701641140d51f4fa357f31eb307b",
+    "blender/models/museum-blockout.blend": "d7a8c58264ab4ba3f920d5db7be0f05d6b973347240434e60b0649efaadb6453",
+    "public/models/museum-blockout.glb": "9225189ab53ceaeeef8f8642eb0d59a8e9cde084afd83751aa67e9f188534311",
+    "reconstruction/scripts/build_blockout.py": "744ecfc7a8dc41d7daca45d3320956cddacbd84576d15ea99f150072a3ad3f00",
+    "reconstruction/scripts/test_phase3.py": "eb786ddeed99b4a1000490b3e03707ceb6a984a4991c3a2d283601e77309bed2",
+    "reconstruction/configuration/scene-config.json": "6ac1bad107b3c5ebb25b92c7200813bb227f390411fb7df457b30f742f29f9f1"
+  },
+  "triangles": 55632
+}

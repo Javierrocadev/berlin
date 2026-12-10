@@ -1,0 +1,169 @@
+{
+  "checks": {
+    "manifest_header": true,
+    "four_atlases": true,
+    "floor_lightmap": true,
+    "floor_ao": true,
+    "walls_lightmap": true,
+    "walls_ao": true,
+    "ceiling_lightmap": true,
+    "ceiling_ao": true,
+    "furniture_lightmap": true,
+    "furniture_ao": true,
+    "protected_files": true
+  },
+  "glbs": {
+    "museum.glb": {
+      "checks": {
+        "valid_glb": true,
+        "extensions": true,
+        "semantic_nodes": true,
+        "node_budget": true,
+        "primitive_budget": true,
+        "no_navigation": true,
+        "no_cameras": true,
+        "compressed_primitives": true,
+        "dual_uv": true,
+        "ao_uv1": true,
+        "artwork_resolution": true,
+        "plaque_resolution": true,
+        "manifest_materials": true,
+        "triangle_budget": true,
+        "byte_budget": true
+      },
+      "bytes": 1047972,
+      "nodes": 11,
+      "primitives": 25,
+      "triangles": 55632,
+      "navigation_nodes": 0,
+      "camera_nodes": 0,
+      "extensions": [
+        "KHR_draco_mesh_compression",
+        "KHR_materials_transmission",
+        "KHR_materials_emissive_strength",
+        "KHR_materials_specular",
+        "EXT_texture_webp"
+      ]
+    },
+    "museum-high.glb": {
+      "checks": {
+        "valid_glb": true,
+        "extensions": true,
+        "semantic_nodes": true,
+        "node_budget": true,
+        "primitive_budget": true,
+        "no_navigation": true,
+        "no_cameras": true,
+        "compressed_primitives": true,
+        "dual_uv": true,
+        "ao_uv1": true,
+        "artwork_resolution": true,
+        "plaque_resolution": true,
+        "manifest_materials": true,
+        "triangle_budget": true
+      },
+      "bytes": 2244764,
+      "nodes": 11,
+      "primitives": 25,
+      "triangles": 55632,
+      "navigation_nodes": 0,
+      "camera_nodes": 0,
+      "extensions": [
+        "KHR_draco_mesh_compression",
+        "KHR_materials_transmission",
+        "KHR_materials_emissive_strength",
+        "KHR_materials_specular",
+        "EXT_texture_webp"
+      ]
+    }
+  },
+  "lightmaps": {
+    "floor": {
+      "mean": 0.3678916070975509,
+      "std": 0.30983518958496875,
+      "intensity": 3.75,
+      "resolution": [
+        1024,
+        1024
+      ]
+    },
+    "walls": {
+      "mean": 0.2328371502994712,
+      "std": 0.2608491957238651,
+      "intensity": 4.0,
+      "resolution": [
+        2048,
+        2048
+      ]
+    },
+    "ceiling": {
+      "mean": 0.38871461955550446,
+      "std": 0.35841569045466437,
+      "intensity": 3.25,
+      "resolution": [
+        1024,
+        1024
+      ]
+    },
+    "furniture": {
+      "mean": 0.15826571969424977,
+      "std": 0.19370401211075794,
+      "intensity": 8.0,
+      "resolution": [
+        1024,
+        1024
+      ]
+    }
+  },
+  "ao_maps": {
+    "floor": {
+      "mean": 0.44974355510636865,
+      "std": 0.3956648720035821,
+      "max": 1.0,
+      "resolution": [
+        1024,
+        1024
+      ]
+    },
+    "walls": {
+      "mean": 0.36258396354376105,
+      "std": 0.39049331243810187,
+      "max": 1.0,
+      "resolution": [
+        2048,
+        2048
+      ]
+    },
+    "ceiling": {
+      "mean": 0.5036079257142311,
+      "std": 0.4613142785306036,
+      "max": 1.0,
+      "resolution": [
+        1024,
+        1024
+      ]
+    },
+    "furniture": {
+      "mean": 0.3357664931054209,
+      "std": 0.36091549748577423,
+      "max": 1.0,
+      "resolution": [
+        1024,
+        1024
+      ]
+    }
+  },
+  "blend": {
+    "checks": {
+      "anchor": true,
+      "children": true,
+      "semantic_nodes": true,
+      "no_navigation": true,
+      "uv_order": true,
+      "packed_images": true,
+      "triangle_budget": true
+    },
+    "triangles": 55632
+  },
+  "all_passed": true
+}
