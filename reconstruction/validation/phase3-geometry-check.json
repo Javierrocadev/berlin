@@ -1,0 +1,27 @@
+{
+  "checks": {
+    "Floor_Checkerboard_Tiles_unchanged": true,
+    "Floor_Cream_Border_unchanged": true,
+    "DieWelle_Canvas_unchanged": true,
+    "artwork_anchor": true,
+    "cam_nav_standing_height": true,
+    "cam_nav_standing_lens": true,
+    "cam_nav_standing_collection": true,
+    "cam_nav_seated_height": true,
+    "cam_nav_seated_lens": true,
+    "cam_nav_seated_collection": true,
+    "guides_hidden": true,
+    "all_architecture_has_uv": true,
+    "all_images_packed": true,
+    "no_reference_image_materials": true,
+    "late_generated_maps_present": true,
+    "ceiling_inward": true,
+    "samples_64": true,
+    "agx": true,
+    "denoising": true,
+    "navigation_default_camera": true
+  },
+  "all_passed": true,
+  "meshes": 902,
+  "packed_images": 30
+}

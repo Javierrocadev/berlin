@@ -12,6 +12,7 @@ For each camera in reconstruction/camera-calibration/camera-config.json:
 
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 from typing import Any
@@ -39,10 +40,11 @@ def save_bgr(path: Path, bgr: np.ndarray) -> None:
     Image.fromarray(rgb).save(path)
 
 
-def validate_camera(entry: dict[str, Any]) -> dict[str, Any]:
+def validate_camera(entry: dict[str, Any], render_dir: Path = RENDER_DIR, prefix: str = "") -> dict[str, Any]:
     cname = entry["name"]
+    label = prefix.strip("_").upper() if prefix else "BLOCKOUT"
     ref_path = ROOT / entry["reference_file"]
-    ren_path = RENDER_DIR / f"{cname}.png"
+    ren_path = render_dir / f"{cname}.png"
 
     if not ren_path.exists():
         raise FileNotFoundError(f"Missing blockout render: {ren_path}")
@@ -60,8 +62,8 @@ def validate_camera(entry: dict[str, Any]) -> dict[str, Any]:
     canvas[banner_h:, :rw] = ref_resized
     canvas[banner_h:, rw + 8 :] = ren_bgr
     cv2.putText(canvas, f"REFERENCE: {Path(entry['reference_file']).name}", (10, 23), cv2.FONT_HERSHEY_SIMPLEX, 0.56, (235, 235, 235), 1, cv2.LINE_AA)
-    cv2.putText(canvas, f"BLOCKOUT: {cname} ({rw}x{rh}, {entry['lens_mm']}mm)", (rw + 18, 23), cv2.FONT_HERSHEY_SIMPLEX, 0.56, (130, 225, 255), 1, cv2.LINE_AA)
-    save_bgr(VALID_DIR / f"compare_{cname}.png", canvas)
+    cv2.putText(canvas, f"{label}: {cname} ({rw}x{rh}, {entry['lens_mm']}mm)", (rw + 18, 23), cv2.FONT_HERSHEY_SIMPLEX, 0.56, (130, 225, 255), 1, cv2.LINE_AA)
+    save_bgr(VALID_DIR / f"compare_{prefix}{cname}.png", canvas)
 
     # 2. Canny Edge Overlay (Cyan = Ref, Magenta = Render, White = Overlap)
     ref_gray = cv2.cvtColor(ref_resized, cv2.COLOR_BGR2GRAY)
@@ -89,7 +91,7 @@ def validate_camera(entry: dict[str, Any]) -> dict[str, Any]:
     overlay[both] = (255, 255, 255)
     cv2.putText(
         overlay,
-        f"{cname} | Cyan=Ref  Magenta=Blockout  White=Overlap",
+        f"{cname} | Cyan=Ref  Magenta={label.title()}  White=Overlap",
         (12, 24),
         cv2.FONT_HERSHEY_SIMPLEX,
         0.52,
@@ -97,7 +99,7 @@ def validate_camera(entry: dict[str, Any]) -> dict[str, Any]:
         1,
         cv2.LINE_AA,
     )
-    save_bgr(VALID_DIR / f"overlay_{cname}.png", overlay)
+    save_bgr(VALID_DIR / f"overlay_{prefix}{cname}.png", overlay)
 
     # 3. Quantitative metrics
     e_ref_tol = cv2.dilate(e_ref.astype(np.uint8), k7) > 0
@@ -123,9 +125,9 @@ def validate_camera(entry: dict[str, Any]) -> dict[str, Any]:
     return {
         "camera": cname,
         "reference_file": entry["reference_file"],
-        "render_file": f"blender/renders/blockout/{cname}.png",
-        "compare_sheet": f"reconstruction/validation/compare_{cname}.png",
-        "edge_overlay": f"reconstruction/validation/overlay_{cname}.png",
+        "render_file": ren_path.relative_to(ROOT).as_posix() if ren_path.is_relative_to(ROOT) else str(ren_path),
+        "compare_sheet": f"reconstruction/validation/compare_{prefix}{cname}.png",
+        "edge_overlay": f"reconstruction/validation/overlay_{prefix}{cname}.png",
         "resolution": [rw, rh],
         "edge_precision_4px": round(precision, 4),
         "edge_recall_4px": round(recall, 4),
@@ -137,11 +139,17 @@ def validate_camera(entry: dict[str, Any]) -> dict[str, Any]:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--render-dir", type=Path, default=RENDER_DIR, help="Render directory (default: blender/renders/blockout)")
+    parser.add_argument("--prefix", default="", help="Prefix for comparison and overlay output filenames")
+    parser.add_argument("--metrics-out", type=Path, default=VALID_DIR / "validation-metrics.json", help="Metrics JSON output path")
+    args = parser.parse_args()
+    render_dir = args.render_dir if args.render_dir.is_absolute() else ROOT / args.render_dir
     cam_cfg = json.loads(CAM_CFG_PATH.read_text(encoding="utf-8"))
     VALID_DIR.mkdir(parents=True, exist_ok=True)
     results = []
     for entry in cam_cfg["cameras"]:
-        res = validate_camera(entry)
+        res = validate_camera(entry, render_dir, args.prefix)
         print(
             f"Validated {res['camera']}: F1={res['edge_f1_4px']:.3f}, "
             f"r={res['grayscale_pearson_r']:.3f}, dE={res['mean_lab_delta_e']:.1f}"
@@ -154,7 +162,8 @@ def main() -> None:
         "mean_grayscale_pearson_r": round(float(np.mean([r["grayscale_pearson_r"] for r in results])), 4),
         "mean_lab_delta_e": round(float(np.mean([r["mean_lab_delta_e"] for r in results])), 2),
     }
-    out_json = VALID_DIR / "validation-metrics.json"
+    out_json = args.metrics_out if args.metrics_out.is_absolute() else ROOT / args.metrics_out
+    out_json.parent.mkdir(parents=True, exist_ok=True)
     out_json.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"Metrics written to {out_json}")
 
