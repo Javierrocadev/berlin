@@ -1,0 +1,66 @@
+{
+  "sensor_width_mm": 36.0,
+  "render_max_width_px": 1280,
+  "cameras": [
+    {
+      "name": "cam_die_welle_closeup",
+      "reference_file": "references/Captura de pantalla 2026-12-09 234135.png",
+      "reference_resolution": [717, 572],
+      "position_m": [0.05, 0.72, 1.62],
+      "target_m": [-2.62, 2.18, 2.18],
+      "lens_mm": 26.0,
+      "horizon_norm_y": 0.534,
+      "notes": "Oblique view of Panel L1 with Die Welle and edge of Doorway 1 teal vestibule"
+    },
+    {
+      "name": "cam_die_welle_apse",
+      "reference_file": "references/Captura de pantalla 2026-12-09 234033.png",
+      "reference_resolution": [1397, 566],
+      "position_m": [0.90, 0.70, 1.65],
+      "target_m": [-0.95, 5.10, 1.60],
+      "lens_mm": 14.2,
+      "horizon_norm_y": 0.388,
+      "notes": "Same pano node as 234135 rotated toward Doorway 1, apse facets, and checkerboard floor"
+    },
+    {
+      "name": "cam_window_wall",
+      "reference_file": "references/image_fbe4da.png",
+      "reference_resolution": [512, 482],
+      "position_m": [0.12, 6.45, 1.62],
+      "target_m": [0.00, 0.00, 2.60],
+      "lens_mm": 18.2,
+      "horizon_norm_y": 0.705,
+      "notes": "Straight view toward Window Wall showing Doorway 2 (left), 3-bay window+bench, Panel L1 (right)"
+    },
+    {
+      "name": "cam_apse_overview",
+      "reference_file": "references/Captura de pantalla 2026-12-09 234157.png",
+      "reference_resolution": [1056, 566],
+      "position_m": [0.05, 0.85, 1.62],
+      "target_m": [0.00, 7.20, 3.25],
+      "lens_mm": 15.2,
+      "horizon_norm_y": 0.70,
+      "notes": "Wide upward view from window end toward 3-sided apse and coved ceiling vault"
+    },
+    {
+      "name": "cam_right_wall_window",
+      "reference_file": "references/Captura de pantalla 2026-12-09 234239.png",
+      "reference_resolution": [1418, 580],
+      "position_m": [-0.85, 6.50, 1.65],
+      "target_m": [0.95, 1.35, 1.85],
+      "lens_mm": 14.0,
+      "horizon_norm_y": 0.522,
+      "notes": "Wide oblique view showing long Panel R1, Doorway 2, Window Wall + bench, edge of Die Welle"
+    },
+    {
+      "name": "cam_apse_center",
+      "reference_file": "references/Captura de pantalla 2026-12-09 234213.png",
+      "reference_resolution": [1190, 540],
+      "position_m": [0.00, 5.20, 1.62],
+      "target_m": [0.00, 9.60, 1.58],
+      "lens_mm": 16.2,
+      "horizon_norm_y": 0.566,
+      "notes": "Centered view facing the 3 apse facets (Left 45, Center, Right 45) and chamfered floor"
+    }
+  ]
+}

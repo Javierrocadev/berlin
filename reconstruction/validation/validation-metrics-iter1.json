@@ -1,0 +1,109 @@
+{
+  "cameras": [
+    {
+      "camera": "cam_die_welle_closeup",
+      "reference_file": "references/Captura de pantalla 2026-12-09 234135.png",
+      "render_file": "blender/renders/blockout/cam_die_welle_closeup.png",
+      "compare_sheet": "reconstruction/validation/compare_cam_die_welle_closeup.png",
+      "edge_overlay": "reconstruction/validation/overlay_cam_die_welle_closeup.png",
+      "resolution": [
+        717,
+        572
+      ],
+      "edge_precision_4px": 0.4805,
+      "edge_recall_4px": 0.3164,
+      "edge_f1_4px": 0.3816,
+      "grayscale_pearson_r": 0.2686,
+      "mean_rgb_abs_diff": 65.61,
+      "mean_lab_delta_e": 66.56
+    },
+    {
+      "camera": "cam_die_welle_apse",
+      "reference_file": "references/Captura de pantalla 2026-12-09 234033.png",
+      "render_file": "blender/renders/blockout/cam_die_welle_apse.png",
+      "compare_sheet": "reconstruction/validation/compare_cam_die_welle_apse.png",
+      "edge_overlay": "reconstruction/validation/overlay_cam_die_welle_apse.png",
+      "resolution": [
+        1280,
+        519
+      ],
+      "edge_precision_4px": 0.4097,
+      "edge_recall_4px": 0.208,
+      "edge_f1_4px": 0.2759,
+      "grayscale_pearson_r": 0.2388,
+      "mean_rgb_abs_diff": 56.5,
+      "mean_lab_delta_e": 58.17
+    },
+    {
+      "camera": "cam_window_wall",
+      "reference_file": "references/image_fbe4da.png",
+      "render_file": "blender/renders/blockout/cam_window_wall.png",
+      "compare_sheet": "reconstruction/validation/compare_cam_window_wall.png",
+      "edge_overlay": "reconstruction/validation/overlay_cam_window_wall.png",
+      "resolution": [
+        512,
+        482
+      ],
+      "edge_precision_4px": 0.4343,
+      "edge_recall_4px": 0.3286,
+      "edge_f1_4px": 0.3741,
+      "grayscale_pearson_r": 0.3655,
+      "mean_rgb_abs_diff": 63.66,
+      "mean_lab_delta_e": 63.81
+    },
+    {
+      "camera": "cam_apse_overview",
+      "reference_file": "references/Captura de pantalla 2026-12-09 234157.png",
+      "render_file": "blender/renders/blockout/cam_apse_overview.png",
+      "compare_sheet": "reconstruction/validation/compare_cam_apse_overview.png",
+      "edge_overlay": "reconstruction/validation/overlay_cam_apse_overview.png",
+      "resolution": [
+        1056,
+        566
+      ],
+      "edge_precision_4px": 0.3658,
+      "edge_recall_4px": 0.1703,
+      "edge_f1_4px": 0.2324,
+      "grayscale_pearson_r": 0.3566,
+      "mean_rgb_abs_diff": 56.89,
+      "mean_lab_delta_e": 57.33
+    },
+    {
+      "camera": "cam_right_wall_window",
+      "reference_file": "references/Captura de pantalla 2026-12-09 234239.png",
+      "render_file": "blender/renders/blockout/cam_right_wall_window.png",
+      "compare_sheet": "reconstruction/validation/compare_cam_right_wall_window.png",
+      "edge_overlay": "reconstruction/validation/overlay_cam_right_wall_window.png",
+      "resolution": [
+        1280,
+        524
+      ],
+      "edge_precision_4px": 0.3734,
+      "edge_recall_4px": 0.2365,
+      "edge_f1_4px": 0.2896,
+      "grayscale_pearson_r": 0.4692,
+      "mean_rgb_abs_diff": 59.43,
+      "mean_lab_delta_e": 60.2
+    },
+    {
+      "camera": "cam_apse_center",
+      "reference_file": "references/Captura de pantalla 2026-12-09 234213.png",
+      "render_file": "blender/renders/blockout/cam_apse_center.png",
+      "compare_sheet": "reconstruction/validation/compare_cam_apse_center.png",
+      "edge_overlay": "reconstruction/validation/overlay_cam_apse_center.png",
+      "resolution": [
+        1190,
+        540
+      ],
+      "edge_precision_4px": 0.4209,
+      "edge_recall_4px": 0.1475,
+      "edge_f1_4px": 0.2184,
+      "grayscale_pearson_r": 0.5465,
+      "mean_rgb_abs_diff": 51.04,
+      "mean_lab_delta_e": 51.35
+    }
+  ],
+  "mean_edge_f1_4px": 0.2953,
+  "mean_grayscale_pearson_r": 0.3742,
+  "mean_lab_delta_e": 59.57
+}

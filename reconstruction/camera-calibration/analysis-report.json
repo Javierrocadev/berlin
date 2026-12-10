@@ -1,0 +1,324 @@
+{
+  "parallax_evaluation": [
+    {
+      "img1": "Captura de pantalla 2026-12-09 234033.png",
+      "img2": "Captura de pantalla 2026-12-09 234157.png",
+      "kp1": 2530,
+      "kp2": 2108,
+      "good_matches": 135,
+      "homography_inliers": 41,
+      "homography_inlier_ratio": 0.304,
+      "homography_median_err_px": 0.874,
+      "fundamental_inliers": 60,
+      "fundamental_inlier_ratio": 0.444,
+      "classification": "mixed_near_planar_or_short_baseline"
+    },
+    {
+      "img1": "Captura de pantalla 2026-12-09 234157.png",
+      "img2": "Captura de pantalla 2026-12-09 234213.png",
+      "kp1": 2108,
+      "kp2": 1752,
+      "good_matches": 98,
+      "homography_inliers": 45,
+      "homography_inlier_ratio": 0.459,
+      "homography_median_err_px": 1.447,
+      "fundamental_inliers": 47,
+      "fundamental_inlier_ratio": 0.48,
+      "classification": "distinct_camera_positions_with_parallax"
+    },
+    {
+      "img1": "Captura de pantalla 2026-12-09 234213.png",
+      "img2": "Captura de pantalla 2026-12-09 234226.png",
+      "kp1": 1752,
+      "kp2": 1724,
+      "good_matches": 176,
+      "homography_inliers": 129,
+      "homography_inlier_ratio": 0.733,
+      "homography_median_err_px": 0.206,
+      "fundamental_inliers": 133,
+      "fundamental_inlier_ratio": 0.756,
+      "classification": "pure_rotation_or_crop_zero_parallax"
+    },
+    {
+      "img1": "Captura de pantalla 2026-12-09 234226.png",
+      "img2": "Captura de pantalla 2026-12-09 234239.png",
+      "kp1": 1724,
+      "kp2": 2092,
+      "good_matches": 264,
+      "homography_inliers": 196,
+      "homography_inlier_ratio": 0.742,
+      "homography_median_err_px": 0.199,
+      "fundamental_inliers": 205,
+      "fundamental_inlier_ratio": 0.777,
+      "classification": "pure_rotation_or_crop_zero_parallax"
+    },
+    {
+      "img1": "Captura de pantalla 2026-12-09 234104.png",
+      "img2": "image_fbe4da.png",
+      "kp1": 1001,
+      "kp2": 951,
+      "good_matches": 404,
+      "homography_inliers": 352,
+      "homography_inlier_ratio": 0.871,
+      "homography_median_err_px": 0.139,
+      "fundamental_inliers": 355,
+      "fundamental_inlier_ratio": 0.879,
+      "classification": "pure_rotation_or_crop_zero_parallax"
+    },
+    {
+      "img1": "Captura de pantalla 2026-12-09 234104.png",
+      "img2": "Captura de pantalla 2026-12-09 234122.png",
+      "kp1": 1001,
+      "kp2": 966,
+      "good_matches": 128,
+      "homography_inliers": 49,
+      "homography_inlier_ratio": 0.383,
+      "homography_median_err_px": 0.907,
+      "fundamental_inliers": 69,
+      "fundamental_inlier_ratio": 0.539,
+      "classification": "distinct_camera_positions_with_parallax"
+    },
+    {
+      "img1": "Captura de pantalla 2026-12-09 234033.png",
+      "img2": "Captura de pantalla 2026-12-09 234135.png",
+      "kp1": 2530,
+      "kp2": 1681,
+      "good_matches": 507,
+      "homography_inliers": 390,
+      "homography_inlier_ratio": 0.769,
+      "homography_median_err_px": 0.578,
+      "fundamental_inliers": 404,
+      "fundamental_inlier_ratio": 0.797,
+      "classification": "pure_rotation_or_crop_zero_parallax"
+    }
+  ],
+  "line_and_horizon_analysis": [
+    {
+      "file": "Captura de pantalla 2026-12-09 234033.png",
+      "resolution": [
+        1397,
+        566
+      ],
+      "vertical_segments": 101,
+      "converging_horizontal_segments": 450,
+      "estimated_horizon_y_px": 219.78,
+      "estimated_horizon_norm_y": 0.3883
+    },
+    {
+      "file": "Captura de pantalla 2026-12-09 234104.png",
+      "resolution": [
+        510,
+        542
+      ],
+      "vertical_segments": 89,
+      "converging_horizontal_segments": 105,
+      "estimated_horizon_y_px": 405.62,
+      "estimated_horizon_norm_y": 0.7484
+    },
+    {
+      "file": "Captura de pantalla 2026-12-09 234135.png",
+      "resolution": [
+        717,
+        572
+      ],
+      "vertical_segments": 37,
+      "converging_horizontal_segments": 93,
+      "estimated_horizon_y_px": 305.45,
+      "estimated_horizon_norm_y": 0.534
+    },
+    {
+      "file": "Captura de pantalla 2026-12-09 234157.png",
+      "resolution": [
+        1056,
+        566
+      ],
+      "vertical_segments": 65,
+      "converging_horizontal_segments": 187,
+      "estimated_horizon_y_px": 396.04,
+      "estimated_horizon_norm_y": 0.6997
+    },
+    {
+      "file": "Captura de pantalla 2026-12-09 234213.png",
+      "resolution": [
+        1190,
+        540
+      ],
+      "vertical_segments": 106,
+      "converging_horizontal_segments": 245,
+      "estimated_horizon_y_px": 305.35,
+      "estimated_horizon_norm_y": 0.5655
+    },
+    {
+      "file": "Captura de pantalla 2026-12-09 234239.png",
+      "resolution": [
+        1418,
+        580
+      ],
+      "vertical_segments": 111,
+      "converging_horizontal_segments": 305,
+      "estimated_horizon_y_px": 302.61,
+      "estimated_horizon_norm_y": 0.5217
+    },
+    {
+      "file": "image_fbe4da.png",
+      "resolution": [
+        512,
+        482
+      ],
+      "vertical_segments": 80,
+      "converging_horizontal_segments": 119,
+      "estimated_horizon_y_px": 339.85,
+      "estimated_horizon_norm_y": 0.7051
+    }
+  ],
+  "wall_metric_calibration_234135": {
+    "detections": {
+      "panel_L1_corners_px": [
+        [
+          57.02171679163168,
+          22.60317945633576
+        ],
+        [
+          590.4106831991967,
+          -7.62924409016319
+        ],
+        [
+          640.6219137130255,
+          481.2842557196546
+        ],
+        [
+          26.85277007509014,
+          546.5213812679932
+        ]
+      ],
+      "frame_outer_corners_px": [
+        [
+          226.71483403834284,
+          207.78598030303118
+        ],
+        [
+          519.9682235840731,
+          219.27407247758848
+        ],
+        [
+          525.0545841516133,
+          471.49808597513294
+        ],
+        [
+          214.3521329478632,
+          508.38006077823366
+        ]
+      ],
+      "canvas_inner_corners_px": [
+        [
+          258.21178488191435,
+          242.40577396718015
+        ],
+        [
+          498.20834665072687,
+          249.53952906028613
+        ],
+        [
+          502.3901463425922,
+          444.21540725872075
+        ],
+        [
+          255.70743572785878,
+          462.93716825703694
+        ]
+      ]
+    },
+    "measurements_m": {
+      "anchor_canvas_width_m": 1.44,
+      "anchor_canvas_height_m": 1.12,
+      "frame_outer_width_m": 1.7772,
+      "frame_outer_height_m": 1.4836,
+      "frame_moulding_width_m": 0.1752,
+      "panel_L1_terracotta_width_m": 3.3222,
+      "panel_L1_terracotta_height_m": 2.7749,
+      "painting_center_u_from_panel_left_m": 1.7512,
+      "painting_center_ratio_in_panel": 0.5271,
+      "canvas_bottom_above_panel_bottom_m": 0.2889,
+      "frame_bottom_above_panel_bottom_m": 0.1071,
+      "raw_outer_m": [
+        [
+          -0.16748679792390683,
+          1.2943122197266412
+        ],
+        [
+          1.5945698372756476,
+          1.3057368484465397
+        ],
+        [
+          1.5870964659137912,
+          -0.16359182030402694
+        ],
+        [
+          -0.20525175737119095,
+          -0.2036014019390179
+        ]
+      ],
+      "raw_panel_m": [
+        [
+          -1.0120161659194336,
+          2.166800839470048
+        ],
+        [
+          2.1674213472852673,
+          2.805311704487033
+        ],
+        [
+          2.4146710788797177,
+          -0.28555298721193195
+        ],
+        [
+          -1.0503237953318252,
+          -0.29222377600325594
+        ]
+      ]
+    }
+  },
+  "artwork_rectification": {
+    "webp_outer_frame_corners_px": [
+      [
+        509.4898827191066,
+        222.57005213774812
+      ],
+      [
+        1816.9778800588597,
+        341.34136300559805
+      ],
+      [
+        1835.1500416185231,
+        1421.3843929771915
+      ],
+      [
+        500.5847816204488,
+        1548.277872562217
+      ]
+    ],
+    "webp_canvas_inner_corners_px": [
+      [
+        670.4656072955769,
+        393.38634769641016
+      ],
+      [
+        1712.2501744835538,
+        476.0082042586049
+      ],
+      [
+        1733.2547203088873,
+        1296.6099744302387
+      ],
+      [
+        668.8745598750543,
+        1364.453782997664
+      ]
+    ],
+    "rectified_output": "public/artworks/die-welle-rectified-ref.png",
+    "rectified_resolution": [
+      1440,
+      1120
+    ]
+  }
+}
