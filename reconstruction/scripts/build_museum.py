@@ -51,6 +51,9 @@ def materials():
         for kind in ('albedo','normal','roughness'):
             if not (MATERIALS/f'{stem}_{kind}.png').is_file():
                 raise FileNotFoundError(f'Generate ornament textures first: {stem}_{kind}.png')
+    plaque_path=ROOT/'blender/textures/plaque_die_welle_albedo.png'
+    if not plaque_path.is_file():
+        raise FileNotFoundError(f'Generate plaque texture first: {plaque_path.name}')
     specs={
         "terracotta":((.36,.062,.028,1),.82,0),
         "dado_green":((.016,.034,.018,1),.50,0),
@@ -68,12 +71,19 @@ def materials():
         "bench_walnut":((.085,.045,.022,1),.32,0),
         "bench_cream":((.64,.59,.46,1),.50,0),
         "vestibule_teal":((.015,.095,.052,1),.72,0),
+        "plaque_bronze":((.107,.045,.011,1),.42,.20),
     }
     mats={k:base.make_pbr_material("P3_"+k,c,r,m) for k,(c,r,m) in specs.items()}
     for key,tex in (("terracotta","terracotta_plaster"),("frieze_green","frieze_scroll"),("gold_frame","frame_acanthus"),("plaster_ceiling","ceiling_coffer"),("bench_walnut","walnut")):
         textured(mats[key],tex)
     for key in ("marble_red","marble_dark","marble_cream"): textured(mats[key],key)
     mats["trim"]=textured(base.make_pbr_material("P3_Greek_Key",(.5,.4,.15,1)),"dado_trim")
+    mats["plaque_face"]=base.make_pbr_material("P3_plaque_face",(.107,.045,.011,1),.42,.20)
+    plaque_nt=mats["plaque_face"].node_tree;plaque_bsdf=plaque_nt.nodes.get("Principled BSDF")
+    plaque_tex=plaque_nt.nodes.new("ShaderNodeTexImage")
+    plaque_tex.image=bpy.data.images.load(str(plaque_path),check_existing=True)
+    plaque_tex.extension="EXTEND";plaque_tex.image.colorspace_settings.name="sRGB"
+    plaque_nt.links.new(plaque_tex.outputs["Color"],plaque_bsdf.inputs["Base Color"])
     bsdf=mats["blind_backlit"].node_tree.nodes.get("Principled BSDF")
     bsdf.inputs["Emission Color"].default_value=(.75,.86,.90,1)
     bsdf.inputs["Emission Strength"].default_value=1.7
@@ -232,11 +242,29 @@ def portal_details(cfg,mats,col):
         if num==2:
             depth=v(c['vestibule_2']['depth_x_m'])
             box('Vestibule_2_White_Plaque',(hw+wt+depth-.008,(y0+y1)/2,1.6),(.012,.52,.16),mats['white_plaster'],col)
-    aw=cfg['artwork_die_welle'];plaque=box('DieWelle_Museum_Title_Plaque',(v(aw['wall_x_m'])+.09,v(aw['center_y_m']),1.015),(.13,.23,.012),mats['gold'],col,.003)
-    plaque.rotation_euler.y=math.radians(-18)
-    text=bpy.data.curves.new('Museum_Label_Type','FONT');text.body='GUSTAVE COURBET\nDie Welle, 1869/1870';text.align_x='CENTER';text.align_y='CENTER';text.size=.012
-    label=bpy.data.objects.new('DieWelle_Title_Inscription',text);base.link_obj(label,col);label.parent=plaque;label.location=(0,0,.007);label.rotation_euler.z=math.pi/2;text.materials.append(mats['dado_green'])
-    bpy.ops.object.select_all(action='DESELECT');label.select_set(True);bpy.context.view_layer.objects.active=label;bpy.ops.object.convert(target='MESH')
+
+
+def build_die_welle_plaque(cfg,mats,col):
+    """Build the flat tilted dark-bronze label plaque to the right of Die Welle."""
+    aw=cfg['artwork_die_welle'];p=aw['plaque']
+    wall_x=v(aw['wall_x_m']);W=v(p['width_y_m']);L=v(p['slope_length_m']);T=v(p['thickness_m']);theta=math.radians(v(p['tilt_deg']))
+    x_back=wall_x+v(p['back_edge_wall_offset_x_m']);z_back=v(p['back_edge_z_m'])
+    x_center=x_back+.5*L*math.cos(theta);z_center=z_back-.5*L*math.sin(theta);y_center=v(p['center_y_m'])
+    bm=bmesh.new();base.add_box(bm,(0.,0.,0.),(L,W,T));bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
+    uv_layer=bm.loops.layers.uv.new('UVMap')
+    for face in bm.faces:
+        if face.normal.z>.9:
+            face.material_index=0
+            for loop in face.loops:
+                co=loop.vert.co
+                loop[uv_layer].uv=((co.y+.5*W)/W,(.5*L-co.x)/L)
+        else:
+            face.material_index=1
+            for loop in face.loops:
+                loop[uv_layer].uv=(.5,.1)
+    obj=base.finalize_bmesh_object('DieWelle_Museum_Title_Plaque',bm,[mats['plaque_face'],mats['plaque_bronze']],col,recalc_outward=False)
+    obj.location=(x_center,y_center,z_center);obj.rotation_euler=(0.,theta,0.)
+    return obj
 
 
 def ceiling(cfg,mats,col):
@@ -423,7 +451,7 @@ def main():
     cols={name:base.get_or_create_collection(name) for name in names}
     base.build_floor(cfg,mats,cols['Architecture_Floor'])
     base.build_walls_and_portals(cfg,mats,cols['Architecture_Walls']);remove_old_cornice()
-    wall_details(cfg,mats,cols['Architecture_Walls']);cornice(cfg,mats,cols['Architecture_Walls']);portal_details(cfg,mats,cols['Architecture_Walls'])
+    wall_details(cfg,mats,cols['Architecture_Walls']);cornice(cfg,mats,cols['Architecture_Walls']);portal_details(cfg,mats,cols['Architecture_Walls']);build_die_welle_plaque(cfg,mats,cols['Architecture_Walls'])
     base.build_window_bay(cfg,mats,cols['Architecture_WindowBay']);window_details(cfg,mats,cols['Architecture_WindowBay'])
     bench(cfg,mats,cols['Furniture_Bench'],cols['Architecture_Floor'])
     ceiling(cfg,mats,cols['Architecture_Ceiling']);frame(cfg,mats,cols['Artwork_DieWelle'])

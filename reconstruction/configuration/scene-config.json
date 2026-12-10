@@ -119,7 +119,17 @@
     "center_y_m": { "value": 2.195, "source": "measured_from_anchor", "notes": "0.38 + 0.065 + 1.75m measured from Panel L1 terracotta left border" },
     "canvas_bottom_z_m": { "value": 1.28, "source": "measured_from_anchor", "notes": "0.99m dado top + 0.29m measured bottom clearance" },
     "canvas_center_z_m": { "value": 1.84, "source": "measured_from_anchor" },
-    "texture_path": "public/artworks/die-welle-rectified-ref.png"
+    "texture_path": "public/artworks/die-welle-rectified-ref.png",
+    "plaque": {
+      "center_y_m": { "value": 3.27, "source": "measured_from_anchor", "notes": "Right of Die Welle frame (Y=3.09m), aligned over Panel L1 central-to-right dado seam" },
+      "width_y_m": { "value": 0.175, "source": "measured_from_anchor" },
+      "slope_length_m": { "value": 0.116, "source": "measured_from_anchor" },
+      "thickness_m": { "value": 0.003, "source": "measured_from_anchor" },
+      "tilt_deg": { "value": 38.0, "source": "measured_from_anchor", "notes": "Positive Y rotation tilts top face downward into room (+X, +Z normal)" },
+      "back_edge_z_m": { "value": 0.984, "source": "measured_from_anchor", "notes": "Tucked flush into dado top molding cap below terracotta field" },
+      "back_edge_wall_offset_x_m": { "value": 0.022, "source": "measured_from_anchor", "notes": "2mm embed into 0.024m dado top rail to avoid floating seam" },
+      "texture_path": "blender/textures/plaque_die_welle_albedo.png"
+    }
   },
   "navigation": {
     "standing": {

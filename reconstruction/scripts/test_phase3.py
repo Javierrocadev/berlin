@@ -57,5 +57,16 @@ class Phase3Tests(unittest.TestCase):
             if '_normal' in path.name:
                 self.assertLess(np.abs(np.linalg.norm(a*2-1,axis=-1)-1).max(),.015,path.name)
 
+    def test_die_welle_plaque_config_and_texture(self):
+        cfg=json.loads((ROOT/'reconstruction/configuration/scene-config.json').read_text(encoding='utf-8'))
+        plaque=cfg['artwork_die_welle']['plaque']
+        self.assertGreater(plaque['center_y_m']['value'],3.09)
+        self.assertLessEqual(plaque['thickness_m']['value'],.005)
+        self.assertGreater(plaque['tilt_deg']['value'],20.0)
+        tex_path=ROOT/plaque['texture_path']
+        self.assertTrue(tex_path.is_file())
+        with Image.open(tex_path) as img:
+            self.assertEqual(img.size,(1024,680))
+
 
 if __name__=='__main__':unittest.main()

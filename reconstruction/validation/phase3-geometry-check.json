@@ -16,12 +16,16 @@
     "no_reference_image_materials": true,
     "late_generated_maps_present": true,
     "ceiling_inward": true,
+    "plaque_no_3d_text": true,
+    "plaque_right_of_artwork": true,
+    "plaque_thin_flat_plate": true,
+    "plaque_texture_packed": true,
     "samples_64": true,
     "agx": true,
     "denoising": true,
     "navigation_default_camera": true
   },
   "all_passed": true,
-  "meshes": 902,
-  "packed_images": 30
+  "meshes": 901,
+  "packed_images": 31
 }

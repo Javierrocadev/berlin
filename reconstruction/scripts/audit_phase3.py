@@ -6,6 +6,7 @@ Writes only reconstruction/validation/phase3-geometry-check.json.
 import json
 from pathlib import Path
 import bpy
+from mathutils import Vector
 
 ROOT=Path(__file__).resolve().parents[2]
 
@@ -37,6 +38,17 @@ def main():
     expected=('walnut_albedo.png','walnut_normal.png','walnut_roughness.png','marble_cream_roughness.png')
     checks['late_generated_maps_present']=all(any(Path(im.filepath).name==name for im in bpy.data.images) for name in expected)
     checks['ceiling_inward']=all(p.normal.z<.01 for p in bpy.data.objects['Ceiling_Diamond_Coffered_Vault'].data.polygons)
+    plaque=bpy.data.objects.get('DieWelle_Museum_Title_Plaque')
+    checks['plaque_no_3d_text']=('DieWelle_Title_Inscription' not in bpy.data.objects) and (plaque is not None)
+    if plaque is not None:
+        bpy.context.view_layer.update()
+        corners=[plaque.matrix_world@Vector(c) for c in plaque.bound_box]
+        checks['plaque_right_of_artwork']=min(c.y for c in corners)>3.10 and abs(plaque.location.y-3.27)<.02 and plaque.rotation_euler.y>.4
+        checks['plaque_thin_flat_plate']=plaque.dimensions.z<=.005
+    else:
+        checks['plaque_right_of_artwork']=False
+        checks['plaque_thin_flat_plate']=False
+    checks['plaque_texture_packed']=any(Path(im.filepath).name=='plaque_die_welle_albedo.png' and im.packed_file for im in bpy.data.images)
     checks['samples_64']=bpy.context.scene.cycles.samples==64
     checks['agx']=bpy.context.scene.view_settings.view_transform=='AgX'
     checks['denoising']=bpy.context.scene.cycles.use_denoising

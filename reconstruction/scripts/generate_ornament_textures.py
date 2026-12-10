@@ -6,10 +6,12 @@ derivatives and filtering wrap on both axes. Normal maps use OpenGL +Y.
 from pathlib import Path
 import json
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 from scipy.ndimage import gaussian_filter
 
-OUT = Path(__file__).resolve().parents[2] / "blender/materials"
+ROOT = Path(__file__).resolve().parents[2]
+OUT = ROOT / "blender/materials"
+PLAQUE_OUT = ROOT / "blender/textures/plaque_die_welle_albedo.png"
 N = 1024
 Y, X = np.mgrid[0:N, 0:N] / N
 RNG = np.random.default_rng(20261210)
@@ -76,6 +78,49 @@ def stencil(scroll=True):
     return np.asarray(im)/255.
 
 
+def _load_font(candidates, size):
+    """Load the first readable TrueType font from candidates or fall back."""
+    for candidate in candidates:
+        try:
+            return ImageFont.truetype(candidate, size)
+        except OSError:
+            continue
+    return ImageFont.load_default()
+
+
+def generate_plaque_texture():
+    """Generate the non-periodic Die Welle museum label texture in blender/textures/."""
+    width, height = 1024, 680
+    PLAQUE_OUT.parent.mkdir(parents=True, exist_ok=True)
+    rng = np.random.default_rng(20261211)
+    row_shift = rng.uniform(-2.0, 2.0, size=(height, 1, 1))
+    grain = rng.uniform(-1.0, 1.0, size=(height, width, 1))
+    base_rgb = np.array([92.0, 62.0, 32.0], dtype=float)[None, None, :]
+    arr = np.clip(base_rgb + row_shift + grain, 0, 255).astype(np.uint8)
+    img = Image.fromarray(arr, mode="RGB")
+    draw = ImageDraw.Draw(img)
+
+    bold_paths = ("C:/Windows/Fonts/segoeuib.ttf", "C:/Windows/Fonts/arialbd.ttf")
+    reg_paths = ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/arial.ttf")
+    f_bold_36 = _load_font(bold_paths, 36)
+    f_bold_30 = _load_font(bold_paths, 30)
+    f_reg_22 = _load_font(reg_paths, 22)
+    f_reg_20 = _load_font(reg_paths, 20)
+    ink = (236, 232, 218)
+
+    draw.text((932, 96), "183", fill=ink, font=f_bold_30, anchor="ra")
+    draw.text((92, 172), "Gustave Courbet", fill=ink, font=f_bold_36)
+    draw.text((92, 218), "1819 Ornans \u2013 1877 La Tour-de-Peilz", fill=ink, font=f_reg_22)
+    draw.text((92, 286), "Die Welle", fill=ink, font=f_bold_36)
+    bbox = draw.textbbox((92, 286), "Die Welle", font=f_bold_36)
+    draw.text((bbox[2] + 14, 299), "1870", fill=ink, font=f_reg_22)
+    draw.text((92, 334), "The Wave", fill=ink, font=f_bold_30)
+    draw.text((92, 412), "Schenkung von Guido Henckel von Donnersmarck 1906", fill=ink, font=f_reg_20)
+
+    img.save(PLAQUE_OUT, optimize=True)
+    print(f"Generated plaque label texture at {PLAQUE_OUT}")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     # A rotated square lattice, with nested recessed panels and rib rosettes.
@@ -119,6 +164,7 @@ def main():
     manifest={"generator":"generate_ornament_textures.py", "seed":20261210,"source":"Original analytic geometry and seeded noise; no photographic inputs", "license":"CC0-1.0", "normal_convention":"OpenGL +Y", "resolution":[N,N],"files":sorted(p.name for p in OUT.glob('*.png'))}
     (OUT/"procedural-materials.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
     print(f"Generated {len(manifest['files'])} original periodic maps in {OUT}")
+    generate_plaque_texture()
 
 
 if __name__ == "__main__":
