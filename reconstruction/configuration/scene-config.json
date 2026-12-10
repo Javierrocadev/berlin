@@ -6,13 +6,13 @@
   },
   "units": "meters",
   "room": {
-    "clear_width_m": { "value": 5.24, "source": "measured_from_anchor", "notes": "10 checkerboard tiles (0.43m) + 2x0.11m cream border + 2x0.36m outer dark band" },
-    "half_width_m": { "value": 2.62, "source": "measured_from_anchor" },
-    "straight_wall_end_y_m": { "value": 8.15, "source": "measured_from_anchor", "notes": "Y coordinate where -X and +X straight walls bend 45 deg into apse" },
-    "apse_center_wall_y_m": { "value": 9.71, "source": "measured_from_anchor", "notes": "8.15 + 1.56 (45 deg chamfer depth)" },
+    "clear_width_m": { "value": 4.81, "source": "measured_from_anchor", "notes": "9 checkerboard tiles (0.43m) + 2x0.11m cream border + 2x0.36m outer dark band" },
+    "half_width_m": { "value": 2.405, "source": "measured_from_anchor" },
+    "straight_wall_end_y_m": { "value": 8.965, "source": "measured_from_anchor", "notes": "8.77 + 0.47 * tan(22.5 deg): -X and +X straight walls bend 45 deg into apse" },
+    "apse_center_wall_y_m": { "value": 10.38, "source": "measured_from_anchor", "notes": "9.91 + 0.47" },
     "apse_chamfer_angle_deg": { "value": 45.0, "source": "measured_from_anchor" },
-    "apse_center_facet_width_m": { "value": 2.12, "source": "measured_from_anchor", "notes": "4 center tiles (1.72m) + 2*0.47*tan(22.5 deg) mitered floor offset" },
-    "apse_side_facet_width_m": { "value": 2.206, "source": "measured_from_anchor" },
+    "apse_center_facet_width_m": { "value": 1.98, "source": "measured_from_anchor", "notes": "2 * (2.405 - 1.415) along center apse facet" },
+    "apse_side_facet_width_m": { "value": 2.001, "source": "measured_from_anchor" },
     "wall_thickness_m": { "value": 0.42, "source": "estimated" }
   },
   "elevations": {
@@ -32,11 +32,11 @@
   },
   "floor": {
     "tile_pitch_m": { "value": 0.43, "source": "measured_from_anchor", "notes": "Derived from Panel L1 width (~8 tiles) and Doorway 1 span (~4 tiles = 1.75m)" },
-    "checkerboard_cols": { "value": 10, "source": "measured_from_anchor", "notes": "Exact count verified in floor_234104.png" },
-    "checkerboard_rows_full": { "value": 20, "source": "measured_from_anchor", "notes": "17 straight + 3 chamfer rows verified across floor crops" },
-    "checkerboard_start_y_m": { "value": 0.47, "source": "measured_from_anchor", "notes": "Leaves ~0.17m partial starter row at window end matching floor_234104.png, ending at Y=9.24m" },
-    "checkerboard_apse_y_m": { "value": 9.24, "source": "measured_from_anchor" },
-    "checkerboard_chamfer_start_y_m": { "value": 7.95, "source": "measured_from_anchor", "notes": "9.24 - 3 * 0.43 = 7.95m (3 left chamfer + 4 center + 3 right chamfer cols)" },
+    "checkerboard_cols": { "value": 9, "source": "measured_from_anchor", "notes": "Exact 9-tile width verified on user Window & Apse floor reference photos" },
+    "checkerboard_rows_full": { "value": 21, "source": "measured_from_anchor", "notes": "19 full straight rows (incl. 7 full along Panel L2) + 2 chamfer rows + partial apse row clipped at Y=9.91m" },
+    "checkerboard_start_y_m": { "value": 0.60, "source": "measured_from_anchor", "notes": "Full square row at window end; Rows 0..7=Panel L1, 8..11=Doorway 1, 12..18=7 full along Panel L2" },
+    "checkerboard_apse_y_m": { "value": 9.91, "source": "measured_from_anchor" },
+    "checkerboard_chamfer_start_y_m": { "value": 8.77, "source": "measured_from_anchor", "notes": "Row 19 (8th tile along Panel L2, Red) first clipped at 45 deg chamfer" },
     "cream_border_width_m": { "value": 0.11, "source": "estimated" },
     "outer_dark_band_width_m": { "value": 0.36, "source": "measured_from_anchor" }
   },
@@ -50,7 +50,7 @@
     "doorway_1_y_end_m": { "value": 5.76, "source": "measured_from_anchor", "notes": "1.75m clear opening" },
     "doorway_1_clear_height_m": { "value": 3.60, "source": "measured_from_anchor", "notes": "Outer architrave top at 3.78m flush with Panel L1 top border" },
     "panel_L2_y_start_m": { "value": 5.94, "source": "measured_from_anchor" },
-    "panel_L2_y_end_m": { "value": 8.15, "source": "measured_from_anchor", "notes": "2.21m width matching apse facets" },
+    "panel_L2_y_end_m": { "value": 8.965, "source": "measured_from_anchor", "notes": "3.025m width spanning 7 full tiles + 8th clipped at 45 deg chamfer" },
     "vestibule_1": {
       "depth_x_m": { "value": 2.40, "source": "estimated" },
       "width_y_m": { "value": 3.20, "source": "estimated" },
@@ -66,7 +66,7 @@
     "doorway_2_y_end_m": { "value": 2.31, "source": "measured_from_anchor", "notes": "1.75m clear opening" },
     "doorway_2_clear_height_m": { "value": 3.60, "source": "measured_from_anchor" },
     "panel_R1_y_start_m": { "value": 2.49, "source": "measured_from_anchor" },
-    "panel_R1_y_end_m": { "value": 8.15, "source": "measured_from_anchor", "notes": "5.66m continuous terracotta field to right apse corner" },
+    "panel_R1_y_end_m": { "value": 8.965, "source": "measured_from_anchor", "notes": "6.475m continuous terracotta field to right apse corner" },
     "vestibule_2": {
       "depth_x_m": { "value": 2.00, "source": "estimated" },
       "width_y_m": { "value": 2.80, "source": "estimated" },
@@ -75,8 +75,8 @@
     }
   },
   "window_bay": {
-    "pilaster_face_width_m": { "value": 0.52, "source": "estimated", "notes": "White surround jambs on Y=0 leave 4.20m clear daylight bay" },
-    "clear_opening_width_m": { "value": 4.20, "source": "estimated" },
+    "pilaster_face_width_m": { "value": 0.58, "source": "estimated", "notes": "White surround jambs on Y=0 leave 3.65m clear daylight bay" },
+    "clear_opening_width_m": { "value": 3.65, "source": "estimated" },
     "recess_depth_y_m": { "value": 0.36, "source": "estimated", "notes": "Glazing/blinds set back to Y = -0.36m" },
     "opening_bottom_z_m": { "value": 0.0, "source": "measured_from_anchor" },
     "opening_top_z_m": { "value": 4.52, "source": "measured_from_anchor", "notes": "Top of blinds aligns near cornice bottom" },
@@ -94,12 +94,12 @@
     }
   },
   "bench": {
-    "width_x_m": { "value": 4.08, "source": "estimated", "notes": "Fits inside 4.20m clear window bay" },
+    "width_x_m": { "value": 3.52, "source": "estimated", "notes": "Fits inside 3.65m clear window bay; legs align over tiles 2..8" },
     "depth_y_m": { "value": 0.52, "source": "estimated" },
     "seat_top_z_m": { "value": 0.44, "source": "estimated" },
     "seat_thickness_m": { "value": 0.055, "source": "estimated" },
     "apron_height_m": { "value": 0.085, "source": "estimated" },
-    "center_y_m": { "value": 0.16, "source": "estimated", "notes": "Sits flush in front of radiator (back edge around Y = -0.10m)" },
+    "center_y_m": { "value": 0.14, "source": "estimated", "notes": "Front edge at Y=0.40m leaving 0.20m dark marble band before Y_cb_start=0.60m" },
     "leg_x_fractions": [-0.46, -0.22, 0.22, 0.46]
   },
   "artwork_die_welle": {
@@ -115,7 +115,7 @@
     "frame_depth_m": { "value": 0.11, "source": "estimated" },
     "canvas_recess_m": { "value": 0.035, "source": "estimated" },
     "wall": "left_panel_L1",
-    "wall_x_m": { "value": -2.62, "source": "measured_from_anchor" },
+    "wall_x_m": { "value": -2.405, "source": "measured_from_anchor" },
     "center_y_m": { "value": 2.195, "source": "measured_from_anchor", "notes": "0.38 + 0.065 + 1.75m measured from Panel L1 terracotta left border" },
     "canvas_bottom_z_m": { "value": 1.28, "source": "measured_from_anchor", "notes": "0.99m dado top + 0.29m measured bottom clearance" },
     "canvas_center_z_m": { "value": 1.84, "source": "measured_from_anchor" },

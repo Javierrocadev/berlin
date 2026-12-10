@@ -248,9 +248,9 @@ def build_floor(cfg: dict, mats: dict, col: bpy.types.Collection) -> None:
     ]
 
     bm_tiles = bmesh.new()
-    # Partial starter row r=0: [y_start, y_apse - 20*T], then 20 full rows up to y_apse
-    y_first_full = y_apse - 20 * T
-    y_edges = [y_start, y_first_full] + [y_first_full + (i + 1) * T for i in range(20)]
+    # Parametric forward stepping from y_start to y_apse (verified 9-col x 7+1 Panel L2 layout)
+    n_rows = int(math.ceil((y_apse - y_start) / T))
+    y_edges = [y_start + i * T for i in range(n_rows + 1)]
 
     for r in range(len(y_edges) - 1):
         y0, y1 = y_edges[r], y_edges[r + 1]
@@ -263,9 +263,9 @@ def build_floor(cfg: dict, mats: dict, col: bpy.types.Collection) -> None:
             for a, b, cc in clip_planes:
                 poly = clip_poly_halfplane(poly, a, b, cc)
             if len(poly) >= 3:
-                # Parity verified from floor_234104 & floor_234213:
-                # r=0: c=0 (-X) is Red (0), c=9 (+X) is Dark (1)
-                mat_idx = (c + r) % 2
+                # Parity verified from Window & Apse photos:
+                # r=0: c=0 & c=8 Dark (1); r=19: c=0 & c=8 Red (0) at 45 deg chamfer bend
+                mat_idx = (c + r + 1) % 2
                 add_poly_prism(bm_tiles, poly, 0.0012, 0.0024, mat_idx=mat_idx)
 
     finalize_bmesh_object(
@@ -797,13 +797,16 @@ def build_die_welle(cfg: dict, mats: dict, col: bpy.types.Collection) -> None:
 
 def build_lighting(cfg: dict, col: bpy.types.Collection) -> None:
     room = cfg["room"]
+    hw = v(room["half_width_m"])
+    wall_t = v(room["wall_thickness_m"])
     sy = v(room["straight_wall_end_y_m"])
+    clear_w = v(cfg["window_bay"]["clear_opening_width_m"])
 
     # 1. Primary Window Daylight Area Light (cool-neutral natural sky through blinds)
     l_win = bpy.data.lights.new(name="Light_Window_Daylight", type="AREA")
     l_win.shape = "RECTANGLE"
-    l_win.size = 3.7
-    l_win.size_y = 3.3
+    l_win.size = clear_w - 0.15
+    l_win.size_y = 3.2
     l_win.energy = 480.0
     l_win.color = (0.95, 0.98, 1.0)
     o_win = bpy.data.objects.new("Light_Window_Daylight", l_win)
@@ -816,12 +819,12 @@ def build_lighting(cfg: dict, col: bpy.types.Collection) -> None:
     # 2. Soft Ceiling Skylight / Bounce Fill (keeps apse evenly lit like historic gallery)
     l_ceil = bpy.data.lights.new(name="Light_Ceiling_Fill", type="AREA")
     l_ceil.shape = "RECTANGLE"
-    l_ceil.size = 2.8
-    l_ceil.size_y = 5.4
+    l_ceil.size = 2.6
+    l_ceil.size_y = 5.8
     l_ceil.energy = 210.0
     l_ceil.color = (1.0, 0.975, 0.94)
     o_ceil = bpy.data.objects.new("Light_Ceiling_Fill", l_ceil)
-    o_ceil.location = (0.0, sy * 0.58, 5.62)
+    o_ceil.location = (0.0, sy * 0.56, 5.62)
     o_ceil.rotation_mode = "QUATERNION"
     o_ceil.rotation_quaternion = Vector((0.0, 0.0, -1.0)).to_track_quat("-Z", "Y")
     link_obj(o_ceil, col)
@@ -834,7 +837,7 @@ def build_lighting(cfg: dict, col: bpy.types.Collection) -> None:
     l_apse.energy = 85.0
     l_apse.color = (1.0, 0.97, 0.92)
     o_apse = bpy.data.objects.new("Light_Apse_Fill", l_apse)
-    o_apse.location = (0.0, 8.2, 5.45)
+    o_apse.location = (0.0, sy + 0.20, 5.45)
     o_apse.rotation_mode = "QUATERNION"
     o_apse.rotation_quaternion = Vector((0.0, 0.4, -1.0)).to_track_quat("-Z", "Y")
     link_obj(o_apse, col)
@@ -845,7 +848,7 @@ def build_lighting(cfg: dict, col: bpy.types.Collection) -> None:
     l_v1.energy = 80.0
     l_v1.color = (0.94, 0.98, 1.0)
     o_v1 = bpy.data.objects.new("Light_Vestibule_1", l_v1)
-    o_v1.location = (-4.1, 4.88, 4.35)
+    o_v1.location = (-hw - wall_t - 1.0, 4.88, 4.35)
     o_v1.rotation_mode = "QUATERNION"
     o_v1.rotation_quaternion = Vector((0.0, 0.0, -1.0)).to_track_quat("-Z", "Y")
     link_obj(o_v1, col)
@@ -855,7 +858,7 @@ def build_lighting(cfg: dict, col: bpy.types.Collection) -> None:
     l_v2.energy = 45.0
     l_v2.color = (0.94, 0.98, 1.0)
     o_v2 = bpy.data.objects.new("Light_Vestibule_2", l_v2)
-    o_v2.location = (3.9, 1.43, 4.35)
+    o_v2.location = (hw + wall_t + 0.9, 1.43, 4.35)
     o_v2.rotation_mode = "QUATERNION"
     o_v2.rotation_quaternion = Vector((0.0, 0.0, -1.0)).to_track_quat("-Z", "Y")
     link_obj(o_v2, col)
@@ -1012,6 +1015,25 @@ def main() -> None:
         scene.render.filepath = str(out_img)
         print(f"Rendering {cname} ({rw}x{rh}) -> {out_img}")
         bpy.ops.render.render(write_still=True)
+
+    # Extra diagnostic check camera for Panel L2 (7 full + 8th clipped) & 9-tile floor width
+    diag_data = bpy.data.cameras.new(name="diag_panel_L2_floor")
+    diag_data.sensor_width = 36.0
+    diag_data.lens = 22.0
+    diag_cam = bpy.data.objects.new("diag_panel_L2_floor", diag_data)
+    d_pos = Vector((1.20, 7.20, 2.50))
+    d_tgt = Vector((-1.60, 7.35, 0.00))
+    diag_cam.location = d_pos
+    diag_cam.rotation_mode = "QUATERNION"
+    diag_cam.rotation_quaternion = (d_tgt - d_pos).to_track_quat("-Z", "Y")
+    link_obj(diag_cam, col_cams)
+    scene.camera = diag_cam
+    scene.render.resolution_x = 1024
+    scene.render.resolution_y = 576
+    diag_out = ROOT / "reconstruction" / "validation" / "check_panel_L2_and_apse_floor.png"
+    scene.render.filepath = str(diag_out)
+    print(f"Rendering diagnostic check -> {diag_out}")
+    bpy.ops.render.render(write_still=True)
 
     print("All blockout renders complete.")
 
