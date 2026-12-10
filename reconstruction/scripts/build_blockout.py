@@ -1016,13 +1016,13 @@ def main() -> None:
         print(f"Rendering {cname} ({rw}x{rh}) -> {out_img}")
         bpy.ops.render.render(write_still=True)
 
-    # Extra diagnostic check camera for Panel L2 (7 full + 8th clipped) & 9-tile floor width
+    # Extra diagnostic check camera for Panel L2 (8 full + 9th clipped) & 9-tile floor width
     diag_data = bpy.data.cameras.new(name="diag_panel_L2_floor")
     diag_data.sensor_width = 36.0
-    diag_data.lens = 22.0
+    diag_data.lens = 19.5
     diag_cam = bpy.data.objects.new("diag_panel_L2_floor", diag_data)
-    d_pos = Vector((1.20, 7.20, 2.50))
-    d_tgt = Vector((-1.60, 7.35, 0.00))
+    d_pos = Vector((1.45, 7.80, 2.70))
+    d_tgt = Vector((-1.60, 7.90, 0.00))
     diag_cam.location = d_pos
     diag_cam.rotation_mode = "QUATERNION"
     diag_cam.rotation_quaternion = (d_tgt - d_pos).to_track_quat("-Z", "Y")

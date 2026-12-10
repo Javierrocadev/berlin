@@ -57,7 +57,7 @@ Using SIFT feature matching + RANSAC Homography ($H$) vs. Fundamental Matrix ($F
   - **Left Wall (`-X`, Window → Apse)**: Panel L1 (housing *Die Welle* alone) → Doorway 1 (gilded architrave into visible **teal/turquoise vestibule**) → Panel L2.
   - **Apse (`+Y` end)**: 3 facets at `45°` (`Left 45°`, `Center`, `Right 45°`) with continuous dark-green dado wainscoting, dark-green ornamental frieze, gilded cornice, and wrapping coved vaulted ceiling.
   - **Right Wall (`+X`, Apse → Window)**: long continuous Panel R1 → Doorway 2 (gilded architrave directly adjacent to the white window pilaster, opening into a **dark-green vestibule**).
-- **Floor Grid**: `9` alternating terracotta/dark-slate marble checkerboard columns (`0.43 m` pitch) inside a cream border strip and dark outer marble perimeter band, chamfered at `45°` in the apse (`19` full straight rows including `7` full along Panel L2 + `8th` tile clipped at chamfer + `2` chamfer rows + partial apse row).
+- **Floor Grid**: `9` alternating terracotta/dark-slate marble checkerboard columns (`0.43 m` pitch) inside a cream border strip and dark outer marble perimeter band, chamfered at `45°` in the apse (`21` full straight rows including `8` full clear of Doorway 1 architrave along Panel L2 + `9th` tile clipped at chamfer + `2` chamfer rows + partial apse row).
 
 ### Dimension Classification (`scene-config.json`)
 
@@ -70,9 +70,9 @@ Using SIFT feature matching + RANSAC Homography ($H$) vs. Fundamental Matrix ($F
 | Dado top elevation (`Z`) | `0.99 m` | `measured_from_anchor` | Left-wall orthophoto (`234033` → `234135`) |
 | Terracotta top elevation (`Z`) | `3.765 m` | `measured_from_anchor` | Left-wall orthophoto (`0.99 + 2.775`) |
 | Doorway 1 & 2 clear opening | `1.75 × 3.60 m` (`0.18 m` architrave) | `measured_from_anchor` | Left-wall orthophoto + floor tile count (`4 tiles`) |
-| Panel L2 width (Doorway 1 → apse) | `3.025 m` (`7` full tiles + `8th` clipped) | `measured_from_anchor` | User high-res Panel L2 floor count |
+| Panel L2 width (Doorway 1 → apse) | `3.885 m` (`8` full tiles clear of architrave + `9th` clipped) | `measured_from_anchor` | User high-res Panel L2 floor count |
 | Frieze & gilded cornice (`Z`) | Frieze `3.83–4.45 m`, Cornice `4.45–4.77 m` | `measured_from_anchor` | Left-wall orthophoto |
-| Floor tile pitch & room size | `0.43 m` pitch, `4.81 × 10.38 m` room | `measured_from_anchor` | `9` tiles across + `7` full along Panel L2 (`3.025 m`) |
+| Floor tile pitch & room size | `0.43 m` pitch, `4.81 × 11.24 m` room | `measured_from_anchor` | `9` tiles across + `8` full clear along Panel L2 (`3.885 m`) |
 | Vault flat ceiling elevation (`Z`) | `5.75 m` (`1.02 m` cove inset, `0.98 m` rise) | `estimated` | Visual proportion across `234033`, `233957`, `234157` |
 | Bench & radiator depth / seat | Bench `3.52 × 0.52 × 0.44 m`; radiator `1.28 m` H | `estimated` / `measured` | High-res Window floor photo, `image_fbe4da.png`, `38dac1da...webp` |
 
