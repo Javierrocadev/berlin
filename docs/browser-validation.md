@@ -2,7 +2,7 @@
 
 ## Scope
 
-First P1/P2 implementation only: React/Vite scaffold, existing GLB, four lightmaps, standing/seated reference cameras and readable HTML fallback. Free walking, rail movement, transitions, contemplation and final editorial design are not implemented yet.
+P1/P2 provide the React/Vite scaffold, existing GLB, four lightmaps, standing/seated reference cameras and readable HTML fallback. P3 adds desktop standing exploration. Seated rail movement, sitting transitions, contemplation and final editorial design are not implemented yet.
 
 The user accepted the current visual direction on 2026-12-11. Direct display of the room is provisional: the final entry must present an introduction before revealing the render (P6). This requirement is documented, not implemented in the reference-viewer checkpoint.
 
@@ -15,7 +15,9 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the localhost URL printed by Vite. Choose **Standing · 1.55 m** or **Seated · 1.18 m**. These buttons switch reference poses instantly; they are not the future sit/stand interaction.
+Open the localhost URL printed by Vite. Choose **Standing · 1.55 m** or **Seated · 1.18 m**. These buttons switch poses instantly; they are not the future sit/stand interaction.
+
+In standing mode, click or Tab into the canvas: **WASD/arrows** move, **mouse drag or IJKL** look, **Escape** releases focus, and **Reset view** restores the configured starting pose. Movement stays at 1.55 m inside the existing inset polygon, with normalized diagonals and wall sliding. Blur/hidden-page events stop held input; resize updates projection without resetting the walking position. Seated mode stays a fixed reference view until P4. Touch scrolling is preserved; dedicated mobile exploration controls are not yet implemented.
 
 ```sh
 pnpm test
@@ -53,3 +55,15 @@ Existing museum models, bakes and image references remain unchanged. Artwork rep
 - Confirm non-root deployment paths in a production hosting simulation before deployment.
 
 Risk: item 5 (new package dependencies and build tooling). Rollback boundary: the new frontend files, decoder preparation and frontend ignore entries; Blender reconstruction is unaffected.
+
+## P3 standing-navigation checks
+
+- Baseline: `903149f`, the user-authorized reference-viewer checkpoint.
+- Unit RED: three navigation assertions failed before implementing walking math. GREEN: 7/7 unit tests, including the original four viewer tests.
+- Production build and TypeScript pass. Known lazy 3D bundle warning remains (~994 KB minified); no dependency change in P3.
+- Browser checks cover keyboard movement/look, blur-stop, reset, Escape, pointer look and unchanged seated pose, alongside the original loading/error tests. An initial seated screenshot comparison included a changed focus outline; comparisons now use the same focus state.
+- Independent verification passed: fresh offline install, 7/7 unit tests, production/typecheck build and 5/5 Chrome tests. Additional isolated probes verified held-input blur/Escape, resize preserving position, reset, pointer capture outside the canvas and seated lock even with programmatic focus.
+- Standing/seated position, quaternion, FOV, aspect and clipping match checkpoint `903149f` at 1440 × 1000 and 900 × 800. SHA-256 hashes of 10 model/config files remain identical. These differential probes live outside the repository and do not add Git-history dependencies to tests.
+- No native Gentle AI approval is claimed; the user requested that review in another chat. The old pre-checkpoint workspace consent is stale and must not be executed against the new candidate.
+
+Risk: item 3 (the shared camera controller also handles the existing seated reference and projection). Roll back only P3 controls/domain code and its integration/tests/docs to retain the working reference viewer.

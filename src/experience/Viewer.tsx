@@ -1,11 +1,12 @@
-import { Suspense, useEffect, useLayoutEffect, useMemo } from 'react';
+import { Suspense, useEffect, useMemo } from 'react';
 import { Canvas, useLoader, useThree } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
-import { Mesh, PerspectiveCamera, PMREMGenerator } from 'three';
+import { Mesh, PMREMGenerator } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import manifest from '../../public/models/lightmaps/manifest.json';
-import { referencePose, sensorWidth, type Pose } from '../configuration/scene';
+import type { Pose } from '../configuration/scene';
+import { RoomCamera } from '../controls/RoomCamera';
 import { bindLightmaps } from './lightmaps';
 import { useMuseumLoader } from './useMuseumLoader';
 
@@ -28,23 +29,6 @@ function Museum({ onReady, loader }: { onReady: () => void; loader: GLTFLoader }
   return <primitive object={scene} dispose={null} />;
 }
 
-function ReferenceCamera({ pose }: { pose: Pose }) {
-  const { camera, size, invalidate } = useThree();
-  useLayoutEffect(() => {
-    const view = referencePose(pose);
-    if (!(camera instanceof PerspectiveCamera)) return;
-    camera.layers.enable(1);
-    camera.position.set(...view.position);
-    camera.lookAt(...view.target);
-    camera.aspect = size.width / size.height;
-    // Blender AUTO sensor fit uses the larger image dimension.
-    camera.fov = 2 * Math.atan(sensorWidth / (2 * view.lens * Math.max(1, camera.aspect))) * 180 / Math.PI;
-    camera.updateProjectionMatrix();
-    invalidate();
-  }, [camera, size, pose, invalidate]);
-  return null;
-}
-
 function Reflections() {
   const { gl, scene, invalidate } = useThree();
   useEffect(() => {
@@ -59,7 +43,7 @@ function Reflections() {
   return null;
 }
 
-export default function Viewer({ pose, onReady, onError }: { pose: Pose; onReady: () => void; onError: () => void }) {
+export default function Viewer({ pose, resetKey, ready, onReady, onError }: { pose: Pose; resetKey: number; ready: boolean; onReady: () => void; onError: () => void }) {
   const loader = useMuseumLoader(onError);
   if (!loader) return null;
   return <Canvas frameloop="demand" dpr={[1, 1.5]} camera={{ near: .05, far: 50 }}
@@ -69,7 +53,7 @@ export default function Viewer({ pose, onReady, onError }: { pose: Pose; onReady
     <ambientLight intensity={2} layers={1} />
     <directionalLight position={[1, 3, -1]} intensity={3} layers={1} />
     <Reflections />
-    <ReferenceCamera pose={pose} />
+    <RoomCamera pose={pose} resetKey={resetKey} ready={ready} />
     <Suspense fallback={null}>
       <Museum onReady={onReady} loader={loader} />
     </Suspense>

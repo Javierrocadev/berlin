@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Mesh, MeshStandardMaterial, PlaneGeometry, Scene, Texture } from 'three';
 import { toWorld, referencePose } from '../src/configuration/scene';
 import { bindLightmaps } from '../src/experience/lightmaps';
+import { walk, insideRoom, standingHeight, clampPitch } from '../src/domain/walking';
 
 describe('reference camera contract', () => {
   it('converts Blender coordinates once and preserves configured heights', () => {
@@ -12,6 +13,32 @@ describe('reference camera contract', () => {
   it('rejects invalid coordinates instead of placing an unsafe camera', () => {
     expect(() => toWorld([NaN, 0, 0])).toThrow();
     expect(() => toWorld([1, 2])).toThrow();
+  });
+});
+
+describe('standing navigation', () => {
+  it('moves on the eye-height plane and normalizes diagonal movement', () => {
+    const straight = walk([0, 0, -3], 0, 1, 0, .05);
+    const diagonal = walk([0, 0, -3], 0, 1, 1, .05);
+    expect(straight[1]).toBe(standingHeight);
+    expect(straight[2]).toBeLessThan(-3);
+    expect(Math.hypot(diagonal[0], diagonal[2] + 3)).toBeCloseTo(Math.abs(straight[2] + 3));
+  });
+  it('contains movement at straight walls and chamfered apse corners', () => {
+    for (const yaw of [0, Math.PI / 4, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+      let position: [number, number, number] = [0, standingHeight, -3];
+      for (let i = 0; i < 500; i++) position = walk(position, yaw, 1, 1, .05);
+      expect(insideRoom([position[0], position[2]])).toBe(true);
+      expect(position[1]).toBe(standingHeight);
+    }
+  });
+  it('slides along walls and clamps elapsed time after a pause', () => {
+    const slide = walk([1.855, standingHeight, -3], 0, 1, 1, .05);
+    expect(slide[0]).toBeCloseTo(1.855);
+    expect(slide[2]).toBeLessThan(-3);
+    expect(walk([0, standingHeight, -3], 0, 1, 0, 20)).toEqual(walk([0, standingHeight, -3], 0, 1, 0, .05));
+    expect(clampPitch(5)).toBeLessThan(Math.PI / 2);
+    expect(clampPitch(-5)).toBeGreaterThan(-Math.PI / 2);
   });
 });
 

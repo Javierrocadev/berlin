@@ -13,6 +13,7 @@ h2 { font-size: 2rem; margin-block: .5rem 1rem; }
 button { min-height: 44px; padding: .65rem 1rem; border: 1px solid #74776f; border-radius: 2px; font-size: .8rem; cursor: pointer; }
 button[aria-pressed="true"] { background: #ece5d9; color: #191c1b; border-color: #ece5d9; }
 button:focus-visible { outline: 3px solid #e8c681; outline-offset: 4px; }
+.viewer canvas:focus-visible { outline: 3px solid #e8c681; outline-offset: -3px; }
 @media (hover: hover) { button:hover { border-color: #e8c681; } }
 .artwork-copy { max-width: 680px; border-color: #454942; line-height: 1.8; }
 .artwork-copy p { margin-block: 1rem; }

@@ -38,3 +38,56 @@ test('failed decoder loading offers retry rather than a falsely ready view', asy
   await expect(page.getByRole('button', { name: 'Reload and retry' })).toBeVisible({ timeout: 30000 });
   await expect(page.getByRole('region', { name: 'Museum reference viewer' })).toHaveAttribute('aria-busy', 'false');
 });
+
+test('standing exploration moves, looks, stops on blur and resets', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Museum reference viewer' })).toHaveAttribute('data-state', 'ready', { timeout: 30000 });
+  const canvas = page.locator('canvas');
+  await page.keyboard.press('Tab');
+  await expect(canvas).toBeFocused();
+  const initial = await canvas.screenshot();
+  await page.keyboard.down('w');
+  await page.waitForTimeout(400); // Deliberate held-input duration, not a readiness wait.
+  await page.keyboard.up('w');
+  const walked = await canvas.screenshot();
+  expect(walked.equals(initial)).toBe(false);
+  await page.keyboard.down('j');
+  await page.waitForTimeout(300);
+  await page.keyboard.up('j');
+  expect((await canvas.screenshot()).equals(walked)).toBe(false);
+  await page.keyboard.down('w');
+  await page.getByRole('button', { name: 'Reset view' }).focus();
+  await page.keyboard.up('w');
+  const stopped = await canvas.screenshot();
+  await page.waitForTimeout(300);
+  expect((await canvas.screenshot()).equals(stopped)).toBe(true);
+  await page.getByRole('button', { name: 'Reset view' }).click();
+  await canvas.focus();
+  expect((await canvas.screenshot()).equals(initial)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(canvas).not.toBeFocused();
+});
+
+test('pointer look preserves the seated reference lock', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Museum reference viewer' })).toHaveAttribute('data-state', 'ready', { timeout: 30000 });
+  const canvas = page.locator('canvas');
+  await canvas.focus();
+  const initial = await canvas.screenshot();
+  const bounds = (await canvas.boundingBox())!;
+  await page.mouse.move(bounds.x + 200, bounds.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + 350, bounds.y + 250, { steps: 6 });
+  await page.mouse.up();
+  expect((await canvas.screenshot()).equals(initial)).toBe(false);
+  await page.getByRole('button', { name: 'Seated · 1.18 m' }).click();
+  const seated = await canvas.screenshot();
+  await page.mouse.move(bounds.x + 200, bounds.y + 200);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + 350, bounds.y + 250, { steps: 6 });
+  await page.mouse.up();
+  await page.keyboard.press('w');
+  // Compare scene pixels with the same focus state, excluding the canvas focus ring.
+  await page.getByRole('button', { name: 'Seated · 1.18 m' }).focus();
+  expect((await canvas.screenshot()).equals(seated)).toBe(true);
+});
