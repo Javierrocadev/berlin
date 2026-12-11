@@ -16,14 +16,14 @@ Specification: docs/react-experience-plan.md. Runner: Vitest, TypeScript, Vite a
 - T1 | S1,S2,S4 | inline (dependent foundation/viewer, no parallel writer units) | verified | offline install, 4/4 tests, TypeScript/build, independent setup verification passed | 903149f
 - T2 | S2,S3,S4 | inline | implemented; final visual calibration pending | 3/3 browser tests and independent decoder correction recheck passed; source render color differences remain | 903149f
 - T3 | S2,S3 | inline (one dependent camera-control unit) | verified | 7/7 unit tests, build/typecheck, 5/5 browser tests; independent camera invariants match 903149f | 45d7343
-- T4 | S2,S3 | inline | verified | seated rail and safe transitions (P4) | commit pending
+- T4 | S2,S3 | inline | verified | seated rail and safe transitions (P4); 19/19 unit, 9/9 Chrome, build and independent verification PASS | 1f11af4
 - T5 | S2,S4 | inline | pending | contemplation and content (P5) | commit pending
 - T6 | S2,S5 | inline | pending | introduction before render, editorial motion/accessibility (P6) | commit pending
 - T7 | S2,S4 | inline | pending | measured browser validation (P7) | commit pending
 
 - T3a | S3,S6 | inline implementation; delegated read-only footprint map | verified | N1–N2: 13/13 unit, 6/6 Chrome, build/typecheck and independent differential probes PASS | 5316ddc
-- T4a | S2,S3 | inline | verified | N3: rail movement and 180-degree yaw tests; child work item of T4 | commit pending
-- T4b | S2,S3 | inline | verified | N4: safe sit/stand routes, reduced motion and transition checks; child work item of T4 | commit pending
+- T4a | S2,S3 | inline | verified | N3: rail movement and 180-degree yaw tests; child work item of T4 | 1f11af4
+- T4b | S2,S3 | inline | verified | N4: safe sit/stand routes, reduced motion and transition checks; child work item of T4 | 1f11af4
 - T8 | S6,S7 | inline (bounded documentation update) | documented | section 15 details N1–N5, checks and delegation register; no implementation or agent launch | ba63f2b
 
 ## Log
@@ -59,3 +59,5 @@ Specification: docs/react-experience-plan.md. Runner: Vitest, TypeScript, Vite a
 - D3 (2026-12-11): Independent verifier verify_bench_navigation, Codex gpt-6.1-sol medium, launched for item 3 shared camera/input risk. Scope: P4 rail/transitions and unaffected standing/vestibule regression against fcf828c in fresh OS-temp copies, no repository writes. Status: completed PASS and accepted by parent. No SubQ delegation for this already-mapped coupled block.
 
 - L22: P4 independent candidate install/build/typecheck, 19/19 unit and full 9/9 Chrome PASS. Baseline install/build, 13/13 unit and 6/6 Chrome PASS; verifier-owned preview lock cleared before baseline rerun. Additional lifecycle probe, exact camera differential at two viewports, 1,764 reversible paths / 354,564 poses, 20,000 rail/yaw steps and doorway guards PASS. 88 asset/config/dependency/standing-source hashes unchanged. No source correction required. Scratch retained under OS temp berlin-p4-verify-315a5f15ac7a4e39a5ecdbfbd7bb3d14 because recursive cleanup has been denied by runtime policy; no bypass. No verifier preview processes remain. Native Gentle AI review is separate and pending, no approval claimed.
+
+- L23: P4 committed as 1f11af4 (640 authored additions/deletions, including shared browser-helper extraction and tests). Parent post-verifier unit spot-check 19/19 and whitespace check PASS. Native assessment against fcf828c with provider-returned canonical untracked inventory and explicit exclusion of user reference screenshots returned high/review_due (item 3); execution remains deferred to the requested separate chat. No native consent/PASS, no push/PR/merge. Next implementation package is P5 contemplation; P6 introduction and P7 measured validation remain open.
