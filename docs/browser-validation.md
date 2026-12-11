@@ -17,7 +17,7 @@ pnpm dev
 
 Open the localhost URL printed by Vite. Choose **Standing · 1.55 m** or **Seated · 1.18 m**. These buttons switch poses instantly; they are not the future sit/stand interaction.
 
-In standing mode, click or Tab into the canvas: **WASD/arrows** move, **mouse drag or IJKL** look, **Escape** releases focus, and **Reset view** restores the configured starting pose. Movement stays at 1.55 m inside the existing inset polygon, with normalized diagonals and wall sliding. Blur/hidden-page events stop held input; resize updates projection without resetting the walking position. Seated mode stays a fixed reference view until P4. Touch scrolling is preserved; dedicated mobile exploration controls are not yet implemented.
+In standing mode, click or Tab into the canvas: **WASD/arrows** move, **mouse drag or IJKL** look, **Escape** releases focus, and **Reset view** restores the configured starting pose. Movement stays at 1.55 m inside the main room and both side vestibules, connected only through their doorways, with normalized diagonals and wall sliding. Blur/hidden-page events stop held input; resize updates projection without resetting the walking position. Seated mode stays a fixed reference view until P4. Touch scrolling is preserved; dedicated mobile exploration controls are not yet implemented.
 
 ```sh
 pnpm test
@@ -67,3 +67,19 @@ Risk: item 5 (new package dependencies and build tooling). Rollback boundary: th
 - No native Gentle AI approval is claimed; the user requested that review in another chat. The old pre-checkpoint workspace consent is stale and must not be executed against the new candidate.
 
 Risk: item 3 (the shared camera controller also handles the existing seated reference and projection). Roll back only P3 controls/domain code and its integration/tests/docs to retain the working reference viewer.
+
+## P3a side-vestibule navigation checks
+
+- Baseline: `ba63f2b`. This increment changes only walking-domain logic and tests/documentation; no model, config, camera-controller or dependency changes.
+- Root cause: standing movement projected every position onto one convex main-room polygon, so visible door openings remained blocked.
+- The original main-room polygon remains intact. Two doorway connectors and two vestibule rectangles are derived from existing dimensions. All outer walls/jambs retain the configured 0.55 m clearance; the near returns add their script-defined 0.10 m depth. The right connector begins above the bench-clearance band.
+- Full segment coverage is checked against the union of convex regions. Reachable edge projection permits wall sliding without cutting concave corners or jumping through return walls. Internal region seams do not block movement.
+- Unit RED: 5/13 failures on missing side-room access. GREEN: 13/13, including preserved reference/lightmap checks, both doorway returns, side walls, height, pause handling and a concave-corner path.
+- TypeScript and production build PASS. The existing lazy 3D chunk warning remains (~995 KB minified); no FPS or mobile-readiness claim.
+- Production Chrome suite: 6/6 PASS. The new route uses actual keyboard and pointer controls to enter and leave both vestibules, then reset. A read-only test observer checks actual rendered camera positions and verifies decoded GLB floor triangles beneath both thresholds and side-room positions; no runtime debug API was added.
+- An early browser attempt used the previous build and stopped at the old doorway boundary; it is not counted as candidate proof. The rebuilt candidate passed the complete suite.
+- Parent inspected the two diagnostic screenshots: they show the left back-wall material and right back-wall plaque. These close-up views are not a full visual fidelity audit.
+- Independent verification PASS: fresh offline install, 13/13 unit, build/typecheck, 6/6 Chrome and an inside-to-room pointer-view supplement. Seeded swept-path and concave-join probes found no defect; differential comparisons against ba63f2b changed only the intended doorway access. GLBs/config/adapter hashes are unchanged. Native Gentle AI review remains deferred to the separate chat; no native approval is claimed.
+- Delegation: OpenCode / `subq/subq-savant-latest` supplied only a read-only geometry map, accepted after a parent source spot-check. The parent implemented collision behavior and tests. Exact delegate identity and status are in D1 of `odd/tasks/react-experience.md`.
+
+Risk: item 3 (shared walking collision contract). Rollback boundary: P3a changes to walking logic, associated tests and these documentation additions; keep all prior viewer/standing features and original assets.

@@ -2,7 +2,7 @@
 
 Build the interactive *Die Welle* experience with **React, TypeScript, Vite, Three.js and React Three Fiber**, using the existing reconstructed museum rather than rebuilding its architecture in the browser.
 
-**Status (2026-12-11):** P1/P2 reference viewer and P3 main-room standing navigation are implemented and functionally verified. User approved the current visual direction. Access to both side vestibules, seated movement, transitions, introduction and final calibration remain pending. This document does not authorize deployment or certify browser performance; details marked **proposed** remain adjustable.
+**Status (2026-12-11):** P1/P2 reference viewer and P3 main-room standing navigation are implemented and functionally verified. User approved the current visual direction. Access to both side vestibules is implemented and independently verified. Seated movement, transitions, introduction and final calibration remain pending. This document does not authorize deployment or certify browser performance; details marked **proposed** remain adjustable.
 
 ## 1. Quick path and delivery order
 
@@ -217,7 +217,7 @@ Start with bounded DPR, baked lighting and no post-processing. Add adaptive qual
 
 ## 11. Work packages and acceptance gates
 
-P1/P2 and the initial P3 main-room navigation have been implemented with functional checks recorded in `docs/browser-validation.md`; visual calibration remains open. The P3 side-vestibule extension and P4–P7 are pending. Use `odd/tasks/react-experience.md` for current task and commit evidence.
+P1/P2 and the initial P3 main-room navigation have been implemented with functional checks recorded in `docs/browser-validation.md`; visual calibration remains open. The P3 side-vestibule extension is verified; P4–P7 are pending. Use `odd/tasks/react-experience.md` for current task and commit evidence.
 
 | Package | Deliverable | Acceptance gate |
 | --- | --- | --- |
@@ -276,7 +276,7 @@ Consulted for this plan; verify against the exact versions selected during imple
 - [Three.js: color management](https://threejs.org/manual/pages/color-management.html) — texture encoding versus rendering color space.
 - [Three.js: MeshStandardMaterial](https://threejs.org/docs/pages/MeshStandardMaterial.html) — baked lighting and material properties.
 
-**Next implementation step:** P3 extension: connect both side vestibules, then implement the seated rail and safe sit/stand transitions in P4. See the executable task breakdown below; none of those pending changes was implemented by this planning update.
+**Next implementation step:** P4 seated rail and safe sit/stand transitions. N1–N2 below are now implemented and verified as T3a; N3–N4 remain pending. The breakdown records the original planning sequence and current evidence lives in the task log.
 
 ## 15. Next navigation increment: ordered implementation steps
 
@@ -347,6 +347,8 @@ Consulted for this plan; verify against the exact versions selected during imple
 ### Ownership and delegation register
 
 **Actual delegation for this planning request: none.** The parent inspected the existing plan, config, camera and tests, then wrote this breakdown. No SubQ/Savant task was launched, and their availability was not tested. No substitute model was used.
+
+**Implementation update (2026-12-11):** the subsequent authorized T3a increment delegated only N1's read-only footprint extraction to OpenCode / `subq/subq-savant-latest`. The handoff is complete and parent-checked against the reconstruction script; see D1 in the task log for exact identity and evidence. The parent owns N2 collision code/tests. This supersedes the pending owner assignment for N1 below, not the historical planning record.
 
 | Work | Planned owner | Delegation status / reason |
 | --- | --- | --- |

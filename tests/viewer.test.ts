@@ -40,6 +40,60 @@ describe('standing navigation', () => {
     expect(clampPitch(5)).toBeLessThan(Math.PI / 2);
     expect(clampPitch(-5)).toBeGreaterThan(-Math.PI / 2);
   });
+
+  function move(position: [number, number, number], side: number, forward = 0, frames = 100) {
+    for (let i = 0; i < frames; i++) {
+      position = walk(position, 0, forward, side, .05);
+      expect(position[1]).toBe(standingHeight);
+      expect(insideRoom([position[0], position[2]])).toBe(true);
+    }
+    return position;
+  }
+
+  it.each([[-1, -4.885, -4.675], [1, -1.435, 4.275]])(
+    'enters vestibule %s through its doorway and returns without seam barriers', (side, z, back) => {
+      const entered = move([0, standingHeight, z], side);
+      expect(entered[0]).toBeCloseTo(back);
+      expect(entered[2]).toBeCloseTo(z);
+      const returned = move(entered, -side, 0, 60);
+      expect(Math.abs(returned[0])).toBeLessThan(1.855);
+      expect(returned[2]).toBeCloseTo(z);
+    },
+  );
+
+  it('keeps solid walls and the bench approach closed beside the doors', () => {
+    for (const [side, z] of [[-1, -3], [-1, -6], [1, -3]]) {
+      const stopped = move([0, standingHeight, z], side);
+      expect(Math.abs(stopped[0])).toBeLessThanOrEqual(1.855 + 1e-8);
+    }
+    expect(insideRoom([2.5, -.8])).toBe(false);
+    expect(insideRoom([0, -.4])).toBe(false);
+  });
+
+  it.each([[-1, -4.1, -4.885, -3.835, -5.935], [1, 3.9, -1.435, -.585, -2.285]])(
+    'contains and slides inside vestibule %s with paused and diagonal input', (_, x, z, south, north) => {
+      const up = move([x, standingHeight, z], 0, 1);
+      const down = move([x, standingHeight, z], 0, -1);
+      expect(up[2]).toBeCloseTo(north);
+      expect(down[2]).toBeCloseTo(south);
+      const slide = walk(up, 0, 1, .2, .05);
+      expect(slide[2]).toBeCloseTo(north);
+      expect(slide[0]).toBeGreaterThan(x);
+      expect(walk(up, 0, 1, .2, 20)).toEqual(slide);
+    },
+  );
+
+  it('does not cut a concave doorway corner between two valid endpoints', () => {
+    // Both endpoints are inside a region, but their segment crosses the wall clearance.
+    const start: [number, number, number] = [1.84, standingHeight, -1.77];
+    const target = [1.89, -1.755];
+    expect(insideRoom(target)).toBe(true);
+    const result = walk(start, 0, -.3, 1, 1 / 24);
+    for (let t = 0; t <= 1; t += .01) {
+      expect(insideRoom([start[0] + (result[0] - start[0]) * t, start[2] + (result[2] - start[2]) * t])).toBe(true);
+    }
+    expect(Math.hypot(result[0] - start[0], result[2] - start[2])).toBeLessThanOrEqual(.05 + 1e-8);
+  });
 });
 
 describe('external lightmaps', () => {
