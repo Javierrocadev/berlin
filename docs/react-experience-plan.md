@@ -2,7 +2,7 @@
 
 Build the interactive *Die Welle* experience with **React, TypeScript, Vite, Three.js and React Three Fiber**, using the existing reconstructed museum rather than rebuilding its architecture in the browser.
 
-**Status:** implementation in progress; P1/P2 reference viewer implemented and functionally verified. User approved the current visual direction on 2026-12-11. Free navigation, introduction and final calibration remain pending. This document does not authorize deployment or certify browser performance; details marked **proposed** remain adjustable.
+**Status (2026-12-11):** P1/P2 reference viewer and P3 main-room standing navigation are implemented and functionally verified. User approved the current visual direction. Access to both side vestibules, seated movement, transitions, introduction and final calibration remain pending. This document does not authorize deployment or certify browser performance; details marked **proposed** remain adjustable.
 
 ## 1. Quick path and delivery order
 
@@ -142,7 +142,7 @@ Loading must finish before movement begins. Repeated actions during transitions 
 ### Standing: confirmed constraints
 
 - Eye height: **1.55 m** above the configured floor.
-- Horizontal movement inside `navigation.standing.walkable_polygon_xy`.
+- Current horizontal movement uses `navigation.standing.walkable_polygon_xy`; the next increment extends it to both connected side vestibules without opening solid walls.
 - Initial Blender position: **[0.55, 2.65, 1.55]**.
 - Initial target: **[-2.405, 2.195, 1.84]**.
 - Horizontal look is unrestricted; vertical look must allow inspecting floor and ceiling without flipping over.
@@ -151,7 +151,7 @@ Loading must finish before movement begins. Repeated actions during transitions 
 
 Normalize diagonal input, use elapsed time rather than frame counts and handle large steps with segment checks/substeps so movement cannot tunnel through boundaries. Slide along walls rather than sticking at corners. The current polygon already includes clearance: do not blindly inset it by another 0.55 m.
 
-The polygon keeps visitors in the intended room even where doorways are visible. Check furniture against the actual allowed path and add simple obstacle footprints only where needed.
+The current polygon blocks even visible doorways. This is a known implementation limitation, not the final intended behavior: the user requires access to both side vestibules. Follow section 15 to connect their walkable regions through the door openings. Check furniture against the actual allowed path and add simple obstacle footprints only where needed.
 
 ### Seated: confirmed constraints
 
@@ -217,7 +217,7 @@ Start with bounded DPR, baked lighting and no post-processing. Add adaptive qual
 
 ## 11. Work packages and acceptance gates
 
-P1/P2 have been implemented with functional checks recorded in `docs/browser-validation.md`; visual calibration remains open. P3–P7 are pending. Use `odd/tasks/react-experience.md` for current task and commit evidence.
+P1/P2 and the initial P3 main-room navigation have been implemented with functional checks recorded in `docs/browser-validation.md`; visual calibration remains open. The P3 side-vestibule extension and P4–P7 are pending. Use `odd/tasks/react-experience.md` for current task and commit evidence.
 
 | Package | Deliverable | Acceptance gate |
 | --- | --- | --- |
@@ -276,4 +276,87 @@ Consulted for this plan; verify against the exact versions selected during imple
 - [Three.js: color management](https://threejs.org/manual/pages/color-management.html) — texture encoding versus rendering color space.
 - [Three.js: MeshStandardMaterial](https://threejs.org/docs/pages/MeshStandardMaterial.html) — baked lighting and material properties.
 
-**Next implementation step:** P1 and P2, stopping at a visually validated browser baseline before developing the full navigation experience.
+**Next implementation step:** P3 extension: connect both side vestibules, then implement the seated rail and safe sit/stand transitions in P4. See the executable task breakdown below; none of those pending changes was implemented by this planning update.
+
+## 15. Next navigation increment: ordered implementation steps
+
+### Baseline and boundaries
+
+- Baseline commits: `903149f` (reference viewer), `45d7343` (standing controls), `2a484ea` (verification log).
+- Existing checks last passed: 7 unit tests, 5 browser tests and production build. These are historical results, not proof for future changes.
+- Keep the approved appearance, model, textures, standing height, reference poses, focus cleanup and projection behavior.
+- Do not add a physics dependency, rebuild Blender assets, implement mobile controls or reveal the final introduction in this increment.
+- Planning is complete only when scope, checks and ownership are recorded; implementation remains pending until its tests and browser evidence exist.
+
+### N1 — Verify the doorway and vestibule footprints
+
+1. Compare both doorway openings and vestibule floor extents in the reconstruction script/configuration with the exported GLB. Do not infer traversability from visual openings alone.
+2. Record the floor, wall thickness, jamb edges, corners and any obstacles in Blender XY meters, then use the existing browser conversion once.
+3. Use current configuration as evidence, not newly surveyed measurements: left opening Y 4.01–5.76 m, right opening Y 0.56–2.31 m; vestibule depths/widths are marked estimated.
+4. Confirm a traversable connection from the existing inset main-room polygon through each opening to the corresponding vestibule. The right doorway is near the bench/window: check that approach explicitly.
+5. Preserve the existing main-room clearance. Derive doorway clearance from the usable opening; never apply the 0.55 m inset twice.
+
+**Output:** verified footprint notes and test coordinates; discrepancies must be resolved before collision implementation. Main owner: parent agent. No new reconstruction dimensions presented as fact.
+
+### N2 — Extend collision handling and prove both passages
+
+1. Add failing deterministic tests for entry and return through each door, plus rejection through the adjacent solid wall.
+2. Proposed representation: connected convex walkable regions for the main room, doorway connectors and vestibules. Confirm N1 before finalizing geometry. Keep the existing main-room polygon intact as one region.
+3. Preserve the `walk` entry point, normalized diagonal speed, fixed 1.55 m height and bounded elapsed time. Reuse shared coordinate/config helpers.
+4. Validate the swept movement path, not only its endpoint. Use bounded substeps or segment clipping so diagonal steps cannot cross jamb corners or jump through a wall between valid regions.
+5. Slide against the external boundary of the combined regions. Internal seams must not act as walls; do not project onto a different region across solid geometry.
+6. Make only the minimal controller integration needed. Reset, blur, resize and the still-fixed seated reference must remain unchanged.
+
+**Acceptance:** walk into and back out of both vestibules; slide along their walls; never pass through jambs, the bench or outer walls. Include large-delta, seam, reverse-direction and diagonal corner cases, and preserve the previous main-room behavior outside the newly opened passages.
+
+**Expected surfaces:** `src/domain/walking.ts`, `src/configuration/scene.ts` if an adapter is needed, `tests/viewer.test.ts`, existing browser tests and validation documentation. Add a narrow domain module only if it keeps geometry logic testable. Any new navigation config must be additive; inspect Blender consumers before touching shared JSON.
+
+### N3 — Implement seated movement as an independent stable mode
+
+1. Write failing rail-endpoint and yaw-limit tests before changing the controller.
+2. Read rail and eye height from configuration: Blender Y = 0.22 m, X in [-1.55, 1.55] m, eye height 1.18 m.
+3. Proposed mapping: A/D or left/right moves along the bench; W/S does not move off the rail. Pointer drag and I/J/K/L control looking, with clear on-screen help.
+4. Define the room-facing yaw center in browser coordinates and clamp a relative angle to a 180-degree total sweep. Check angle wrapping and both limits; do not use the artwork-facing reference target as an accidental sweep center.
+5. Keep vertical look within non-flipping limits. Both pointer and keyboard paths must apply identical limits.
+6. Preserve keyboard focus, input cleanup and one camera owner. Keep the existing reference-view switch available until the real sit/stand flow is ready; do not label it a validated physical transition.
+
+**Acceptance:** no rail escape, no forward walking while seated, no rear-facing yaw escape, stable bounds after long held input and mode changes. Main owner: parent agent.
+
+### N4 — Connect standing and seated modes safely
+
+1. Validate a bench approach and exit route against the model and collision regions. The standing polygon begins at Blender Y = 0.95 m; the rail lies outside it at Y = 0.22 m.
+2. Proposed UX: enable a semantic Sit button near the bench and Stand when seated. Select the nearest valid rail point and a safe standing exit; do not animate directly from a remote vestibule through walls.
+3. Add explicit stable and transitional modes. A single controller owns the camera; repeated commands must not queue competing motion.
+4. Define reset, focus loss and interruption behavior before implementation. Proposed policy: clear movement inputs, allow reset to cancel safely, and ignore duplicate sit/stand commands during a transition.
+5. Animate along the validated approach, including the height change. Respect reduced motion with an immediate valid destination, not removal of the sit/stand action.
+6. Update help, focus handling and tests with the behavior, not as separate disconnected work.
+
+**Acceptance:** safe paths and endpoints, no bench/wall clipping, no competing camera writes, repeatable entry/exit, working reduced-motion and keyboard flows. Transition duration/easing remain tunable rather than museum facts.
+
+### N5 — Verify and record each coherent increment
+
+- Observe RED, GREEN and refactor for each applicable navigation rule; preserve existing reference and input-lifecycle tests.
+- Run `pnpm test`, `pnpm build` and `pnpm test:e2e` after integration. Record actual outcomes, not expected passes.
+- For changed shared behavior, compare unaffected reference poses, main-room routes, reset and resize against the baseline. Add regressions for unintended differences.
+- Exercise a production build through both side doors, rail endpoints and sit/stand cycles. Check doorway clipping and furniture visibility; automated math tests alone do not prove visual alignment.
+- Record commands, browser/device, failures, screenshots where useful, and unresolved limitations in `docs/browser-validation.md`.
+- A change to the shared camera/collision contract is risk item 3 and needs a scoped independent verifier after self-checks. That verifier is separate from the user's deferred Gentle AI review.
+- Native Gentle AI review remains reserved for the separate chat. Do not replay the obsolete consent envelope or claim native approval.
+- Update task/commit evidence only after observed checks. No push, PR or deployment is implied.
+
+### Ownership and delegation register
+
+**Actual delegation for this planning request: none.** The parent inspected the existing plan, config, camera and tests, then wrote this breakdown. No SubQ/Savant task was launched, and their availability was not tested. No substitute model was used.
+
+| Work | Planned owner | Delegation status / reason |
+| --- | --- | --- |
+| N1–N2 geometry and collision | Parent | Pending; coupled spatial decisions, not a simple handoff |
+| N3–N4 camera and transitions | Parent | Pending; shared controller and input state, not independent simple edits |
+| Small evidence-summary or help-copy task | SubQ with Savant only if worthwhile | Not launched; candidate only once behavior and exact evidence are fixed |
+| N5 high-risk verification | Independent verifier when triggered | Not launched; requires a completed candidate, not a planning document |
+
+If a genuinely simple task is later delegated, first check provider/model availability; never silently substitute. Record its task ID, exact provider/model, narrow scope/files, status, returned evidence and parent acceptance in the task log. The parent retains implementation decisions and Git ownership. Do not split core code from its required tests just to create a small delegation.
+
+### After navigation
+
+Proceed to P5 artwork contemplation, then P6 introduction/editorial polish and P7 measured compatibility/performance validation. Accessibility and reduced motion belong in each affected increment, not only at final polish. Both side vestibules are part of this room's navigation scope; unrelated additional museum galleries remain out of scope.

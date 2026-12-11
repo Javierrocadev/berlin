@@ -9,6 +9,9 @@ Specification: docs/react-experience-plan.md. Runner: Vitest, TypeScript, Vite a
 - S4: "No instales dependencias de pago ni utilices servicios externos sin autorización." — use open-source packages and locally served runtime assets, no publishing.
 - S5: "al entrar a la web, no ver directamente el render, sino ver una intrudiccion primero" — final entry presents an introduction before revealing the room. "tenlo encuenta solo porque supongo que esto lo haremos al final" — document now; implement with P6, not in the current navigation package.
 
+- S6: "quiero que se pueda pasar a esas tambien" — both side vestibules must be reachable through their doorways without crossing solid walls. Extend P3 before considering navigation complete.
+- S7: "detalla los pasos necesarios para crear esto y delega si procede las tareas mas sencillas a subq con savant, pero las sencillas sabes? tambien documenta esto para saber a que has delegado, si lo has hecho, que no es obligatorio" — document next navigation steps and actual delegation; optional simple tasks may use SubQ with Savant. This request produces planning documentation, not new runtime behavior.
+
 ## Tasks
 - T1 | S1,S2,S4 | inline (dependent foundation/viewer, no parallel writer units) | verified | offline install, 4/4 tests, TypeScript/build, independent setup verification passed | 903149f
 - T2 | S2,S3,S4 | inline | implemented; final visual calibration pending | 3/3 browser tests and independent decoder correction recheck passed; source render color differences remain | 903149f
@@ -17,6 +20,11 @@ Specification: docs/react-experience-plan.md. Runner: Vitest, TypeScript, Vite a
 - T5 | S2,S4 | inline | pending | contemplation and content (P5) | commit pending
 - T6 | S2,S5 | inline | pending | introduction before render, editorial motion/accessibility (P6) | commit pending
 - T7 | S2,S4 | inline | pending | measured browser validation (P7) | commit pending
+
+- T3a | S3,S6 | inline planned (coupled collision behavior) | pending | N1–N2 in plan section 15: both side passages and collision regression checks | commit pending
+- T4a | S2,S3 | inline planned | pending | N3: rail movement and 180-degree yaw tests; child work item of T4 | commit pending
+- T4b | S2,S3 | inline planned | pending | N4: safe sit/stand routes, reduced motion and transition checks; child work item of T4 | commit pending
+- T8 | S6,S7 | inline (bounded documentation update) | documented | section 15 details N1–N5, checks and delegation register; no implementation or agent launch | uncommitted documentation
 
 ## Log
 - L1 (2026-12-10): "pues empieza crack"
@@ -30,3 +38,6 @@ Specification: docs/react-experience-plan.md. Runner: Vitest, TypeScript, Vite a
 - L9: Checkpoint 903149f created after 4/4 unit tests, typecheck and whitespace check. P3 proceeds inline with test-first collision math and keyboard/pointer checks. Risk: item 3 (the single camera controller also owns existing seated-reference and projection behavior); one scoped independent verifier follows self-checks. Native review is deferred to the separate chat requested by the user; no PASS or decline is claimed here.
 - L10: P3 RED: 3 navigation tests failed before implementation; GREEN: 7/7. Independent isolated verifier passed offline install, build/typecheck, full 5/5 Chrome suite and additional focus/resize/reset/capture/seat-lock probes. Standing/seated camera position/quaternion/FOV/aspect/clipping match 903149f at two viewport sizes; 10 model/config hashes unchanged. ~300 authored lines for this cohesive unit, no dependency change. Existing lazy-bundle warning remains; mobile controls and measured performance are pending. Introduction S5 remains documentation-only.
 - L11: P3 committed as 45d7343 (284 authored additions/deletions). Native assessment of this isolated unit against 903149f returned high/review_due (item 3); execution remains deferred to the user's separate review chat, with no approval or decline fabricated. No push/PR/merge. The old workspace consent is obsolete; any review must select current committed scope afresh. Verification scratch remains under OS temp because cleanup permission was previously denied.
+- L12 (2026-12-11): "pero entonces lo haces ahora o despues , porque quiero que se pueda pasar a esas tambien. si se va a hacer despues, lo dejamos para despues" Existing convex main-room boundary excludes both vestibules. Preserve T3's verified baseline and track additional scope as T3a.
+- L13 (2026-12-11): "detalla los pasos necesarios para crear esto y delega si procede las tareas mas sencillas a subq con savant, pero las sencillas sabes? tambien documenta esto para saber a que has delegado, si lo has hecho, que no es obligatorio"
+- L14: Planning-only update in docs/react-experience-plan.md section 15: N1 doorway evidence, N2 connected collision regions, N3 rail, N4 transitions, N5 verification. No source/config/model edits. No SubQ/Savant or other agent launched; availability not checked because no independent simple task justified dispatch. Future optional simple handoffs must record task ID, exact provider/model, scope, status, evidence and parent acceptance; no model substitution. Existing high-risk verification requirements remain separate.
