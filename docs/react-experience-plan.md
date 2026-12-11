@@ -352,10 +352,10 @@ Consulted for this plan; verify against the exact versions selected during imple
 
 | Work | Planned owner | Delegation status / reason |
 | --- | --- | --- |
-| N1–N2 geometry and collision | Parent | Pending; coupled spatial decisions, not a simple handoff |
+| N1–N2 geometry and collision | Parent; SubQ Savant supplied read-only N1 evidence | Complete in 5316ddc; parent implementation and independent verification passed |
 | N3–N4 camera and transitions | Parent | Pending; shared controller and input state, not independent simple edits |
 | Small evidence-summary or help-copy task | SubQ with Savant only if worthwhile | Not launched; candidate only once behavior and exact evidence are fixed |
-| N5 high-risk verification | Independent verifier when triggered | Not launched; requires a completed candidate, not a planning document |
+| N5 high-risk verification | Codex gpt-6.1-sol, medium | T3a completed PASS; later increments require their own applicable checks |
 
 If a genuinely simple task is later delegated, first check provider/model availability; never silently substitute. Record its task ID, exact provider/model, narrow scope/files, status, returned evidence and parent acceptance in the task log. The parent retains implementation decisions and Git ownership. Do not split core code from its required tests just to create a small delegation.
 

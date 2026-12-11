@@ -21,10 +21,10 @@ Specification: docs/react-experience-plan.md. Runner: Vitest, TypeScript, Vite a
 - T6 | S2,S5 | inline | pending | introduction before render, editorial motion/accessibility (P6) | commit pending
 - T7 | S2,S4 | inline | pending | measured browser validation (P7) | commit pending
 
-- T3a | S3,S6 | inline implementation; delegated read-only footprint map | verified | N1–N2: 13/13 unit, 6/6 Chrome, build/typecheck and independent differential probes PASS | commit pending
+- T3a | S3,S6 | inline implementation; delegated read-only footprint map | verified | N1–N2: 13/13 unit, 6/6 Chrome, build/typecheck and independent differential probes PASS | 5316ddc
 - T4a | S2,S3 | inline planned | pending | N3: rail movement and 180-degree yaw tests; child work item of T4 | commit pending
 - T4b | S2,S3 | inline planned | pending | N4: safe sit/stand routes, reduced motion and transition checks; child work item of T4 | commit pending
-- T8 | S6,S7 | inline (bounded documentation update) | documented | section 15 details N1–N5, checks and delegation register; no implementation or agent launch | uncommitted documentation
+- T8 | S6,S7 | inline (bounded documentation update) | documented | section 15 details N1–N5, checks and delegation register; no implementation or agent launch | ba63f2b
 
 ## Log
 - L1 (2026-12-10): "pues empieza crack"
@@ -47,3 +47,5 @@ Specification: docs/react-experience-plan.md. Runner: Vitest, TypeScript, Vite a
 - L16: T3a RED observed: 5 of 13 unit cases failed against the original main-room boundary. GREEN: 13/13 after connected-region implementation. One test expectation was corrected: the existing bench chamfer legitimately slides toward the right doorway; wall-rejection cases use straight solid wall spans. Segment coverage prevents concave corner shortcuts; GLB/config/controls remain unchanged. Production build passes (existing ~995 KB lazy chunk warning). Browser and independent verification pending.
 
 - D2 (2026-12-11): Independent verifier verify_side_navigation, Codex gpt-6.1-sol medium, completed PASS. Read-only candidate and baseline scratch outside workspace; offline install, 13/13 unit, build, 6/6 Chrome and 1/1 return-view supplement passed. 58,463 seeded positions, 1,227,723 swept samples, 236,352 concave joins and 154,368 baseline-boundary comparisons; differences restricted to intended doors. No repository edits or fixes required. Parent accepts evidence; source models/config unchanged. Native Gentle AI review remains separate and pending.
+
+- L17: T3a committed as 5316ddc (286 authored additions/deletions). Parent post-verifier unit spot-check 13/13 and whitespace check PASS. Native mode is on; assessment remained high/review_due but unavailable without current untracked inventory. Read-only preflight returned invalid_request/not_started; no native review, consent or approval created. Leave review to the requested separate chat; do not lower risk or reuse old consent. New verifier scratch cleanup was denied by runtime policy, so both temp copies and browser evidence remain; no bypass attempted. No push/PR.
