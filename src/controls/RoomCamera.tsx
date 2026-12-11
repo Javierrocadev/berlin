@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { PerspectiveCamera } from 'three';
+import { PerspectiveCamera, Raycaster, Vector2 } from 'three';
 import { referencePose, sensorWidth } from '../configuration/scene';
 import { clampPitch, walk } from '../domain/walking';
 import { canSit, createBenchTrip, moveSeated, sampleBenchTrip, turnSeated,
   type BenchTrip, type CameraPose, type NavigationMode, type NavigationRequest, type NavigationStatus } from '../domain/bench';
+import { contemplationView } from '../domain/contemplation';
 
 const commands = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyI', 'KeyJ', 'KeyK', 'KeyL']);
-type Props = { request: NavigationRequest; ready: boolean; onNavigation: (state: NavigationStatus) => void };
+type Props = { request: NavigationRequest; ready: boolean; onNavigation: (state: NavigationStatus) => void; onContemplate: () => void };
 
-export function RoomCamera({ request, ready, onNavigation }: Props) {
-  const { camera, gl, size, invalidate } = useThree();
+export function RoomCamera({ request, ready, onNavigation, onContemplate }: Props) {
+  const { camera, gl, size, scene, invalidate } = useThree();
+  const previous = useRef<{ position: typeof camera.position; quaternion: typeof camera.quaternion; mode: 'standing' | 'seated' } | null>(null);
   const keys = useRef(new Set<string>());
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
   const mode = useRef<NavigationMode>('standing');
@@ -40,6 +42,7 @@ export function RoomCamera({ request, ready, onNavigation }: Props) {
     camera.aspect = size.width / size.height;
     const lens = referencePose(mode.current === 'seated' ? 'seated' : 'standing').lens;
     camera.fov = 2 * Math.atan(sensorWidth / (2 * lens * Math.max(1, camera.aspect))) * 180 / Math.PI;
+    if (mode.current === 'contemplation') camera.fov = contemplationView(camera.aspect).fov;
     camera.updateProjectionMatrix();
     invalidate();
   }, [camera, size, invalidate]);
@@ -57,6 +60,18 @@ export function RoomCamera({ request, ready, onNavigation }: Props) {
     updateProjection();
     publish();
   }, [applyPose, clearInputs, updateProjection, publish]);
+
+  const returnToExploration = useCallback(() => {
+    const saved = previous.current;
+    if (!saved) return;
+    previous.current = null;
+    mode.current = saved.mode;
+    clearInputs();
+    camera.position.copy(saved.position);
+    camera.quaternion.copy(saved.quaternion);
+    updateProjection();
+    publish();
+  }, [camera, clearInputs, updateProjection, publish]);
 
   useLayoutEffect(() => {
     const view = referencePose('standing');
@@ -84,7 +99,21 @@ export function RoomCamera({ request, ready, onNavigation }: Props) {
   useLayoutEffect(() => {
     if (!ready || processed.current === request.id) return;
     processed.current = request.id;
-    if (request.action === 'reset') {
+    if (request.action === 'contemplate') {
+      if (transition.current || previous.current || (mode.current !== 'standing' && mode.current !== 'seated')) return;
+      previous.current = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), mode: mode.current };
+      clearInputs();
+      mode.current = 'contemplation';
+      camera.position.set(...contemplationView(size.width / size.height).position);
+      camera.rotation.set(0, Math.PI / 2, 0, 'YXZ');
+      updateProjection();
+      publish();
+      return;
+    } else if (request.action === 'return') {
+      returnToExploration();
+      return;
+    } else if (request.action === 'reset') {
+      previous.current = null;
       transition.current = null;
       mode.current = 'standing';
       clearInputs();
@@ -94,6 +123,7 @@ export function RoomCamera({ request, ready, onNavigation }: Props) {
       updateProjection();
       publish();
     } else {
+      if (mode.current === 'contemplation') return;
       if (transition.current || (request.action === 'sit' ? mode.current !== 'standing' : mode.current !== 'seated')) return;
       const trip = createBenchTrip(request.action, { position: camera.position.toArray(), yaw: camera.rotation.y, pitch: camera.rotation.x });
       if (!trip) return;
@@ -108,7 +138,7 @@ export function RoomCamera({ request, ready, onNavigation }: Props) {
       }
     }
     if (request.id > 0) gl.domElement.focus({ preventScroll: true });
-  }, [request, ready, camera, gl, clearInputs, updateProjection, publish, settle, invalidate]);
+  }, [request, ready, camera, gl, clearInputs, updateProjection, publish, settle, invalidate, returnToExploration, size]);
 
   useEffect(() => {
     const canvas = gl.domElement;
@@ -118,8 +148,12 @@ export function RoomCamera({ request, ready, onNavigation }: Props) {
       camera.rotation.y = mode.current === 'seated' ? turnSeated(camera.rotation.y, amount) : camera.rotation.y + amount;
     };
     const down = (event: KeyboardEvent) => {
-      if (event.code === 'Escape') { clearInputs(); canvas.blur(); return; }
-      if (!ready || transition.current || event.ctrlKey || event.metaKey || event.altKey || !commands.has(event.code)) return;
+      if (event.code === 'Escape') {
+        if (mode.current === 'contemplation') { event.preventDefault(); returnToExploration(); }
+        else { clearInputs(); canvas.blur(); }
+        return;
+      }
+      if (!ready || mode.current === 'contemplation' || transition.current || event.ctrlKey || event.metaKey || event.altKey || !commands.has(event.code)) return;
       event.preventDefault();
       keys.current.add(event.code);
       invalidate();
@@ -127,12 +161,13 @@ export function RoomCamera({ request, ready, onNavigation }: Props) {
     const up = (event: KeyboardEvent) => { keys.current.delete(event.code); };
     const pointerDown = (event: PointerEvent) => {
       // Touch keeps native page scrolling until dedicated mobile controls exist.
-      if (!ready || transition.current || event.pointerType === 'touch' || event.button !== 0 || drag.current) return;
+      if (!ready || mode.current === 'contemplation' || transition.current || event.pointerType === 'touch' || event.button !== 0 || drag.current) return;
       canvas.focus({ preventScroll: true });
       canvas.setPointerCapture(event.pointerId);
       drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
     };
     const pointerMove = (event: PointerEvent) => {
+      if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 4) press.moved = true;
       const pointer = drag.current;
       if (!pointer || pointer.id !== event.pointerId) return;
       turn(-(event.clientX - pointer.x) * .003);
@@ -141,6 +176,20 @@ export function RoomCamera({ request, ready, onNavigation }: Props) {
       invalidate();
     };
     const pointerUp = (event: PointerEvent) => { if (drag.current?.id === event.pointerId) clearInputs(); };
+    let press: { x: number; y: number; moved: boolean } | null = null;
+    const rememberPress = (event: PointerEvent) => { press = event.button === 0 ? { x: event.clientX, y: event.clientY, moved: false } : null; };
+    const select = (event: MouseEvent) => {
+      const start = press; press = null;
+      if (!ready || transition.current || mode.current === 'contemplation' || !start || start.moved || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4) return;
+      const bounds = canvas.getBoundingClientRect();
+      const ray = new Raycaster(); ray.layers.enable(1);
+      ray.setFromCamera(new Vector2((event.clientX - bounds.left) / bounds.width * 2 - 1,
+        -(event.clientY - bounds.top) / bounds.height * 2 + 1), camera);
+      const hit = ray.intersectObjects(scene.children, true)[0];
+      if (hit?.object.name.startsWith('DieWelle_Canvas')) onContemplate();
+    };
+    canvas.addEventListener('pointerdown', rememberPress);
+    canvas.addEventListener('click', select);
     canvas.addEventListener('keydown', down);
     canvas.addEventListener('keyup', up);
     canvas.addEventListener('pointerdown', pointerDown);
@@ -153,6 +202,8 @@ export function RoomCamera({ request, ready, onNavigation }: Props) {
     document.addEventListener('visibilitychange', clearInputs);
     return () => {
       clearInputs();
+      canvas.removeEventListener('pointerdown', rememberPress);
+      canvas.removeEventListener('click', select);
       canvas.removeEventListener('keydown', down);
       canvas.removeEventListener('keyup', up);
       canvas.removeEventListener('pointerdown', pointerDown);
@@ -164,10 +215,10 @@ export function RoomCamera({ request, ready, onNavigation }: Props) {
       window.removeEventListener('blur', clearInputs);
       document.removeEventListener('visibilitychange', clearInputs);
     };
-  }, [ready, camera, gl, invalidate, clearInputs]);
+  }, [ready, camera, gl, scene, invalidate, clearInputs, onContemplate, returnToExploration]);
 
   useFrame((_, delta) => {
-    if (!ready) return;
+    if (!ready || mode.current === 'contemplation') return;
     const current = transition.current;
     if (current) {
       current.elapsed += Math.min(delta, .05);

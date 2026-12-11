@@ -2,7 +2,7 @@
 
 Build the interactive *Die Welle* experience with **React, TypeScript, Vite, Three.js and React Three Fiber**, using the existing reconstructed museum rather than rebuilding its architecture in the browser.
 
-**Status (2026-12-11):** P1/P2 reference viewer and P3 main-room standing navigation are implemented and functionally verified. User approved the current visual direction. Access to both side vestibules is implemented and independently verified. P4 seated movement and safe transitions are implemented and independently verified. Introduction, contemplation and final calibration remain pending. This document does not authorize deployment or certify browser performance; details marked **proposed** remain adjustable.
+**Status (2026-12-11):** P1/P2 reference viewer and P3 main-room standing navigation are implemented and functionally verified. User approved the current visual direction. Access to both side vestibules is implemented and independently verified. P4 seated movement and safe transitions are implemented and independently verified. P5 contemplation is implemented; final verification is recorded in browser-validation.md. Introduction and final calibration remain pending. This document does not authorize deployment or certify browser performance; details marked **proposed** remain adjustable.
 
 ## 1. Quick path and delivery order
 
@@ -190,6 +190,14 @@ After the introduction, reveal the room and optionally present the artwork with 
 - Restore the exact previous standing/seated pose and mode on exit.
 - Load a higher-resolution image only on demand and only after source, dimensions and usage rights are verified. No upscaling presented as recovered detail.
 - If detail exceeds the available image resolution, cap useful zoom and explain the limitation. An accessible 2D detail view may complement, not replace, the 3D room.
+
+### P5 implementation (2026-12-12)
+
+Select the visible canvas or use **Contemplate the painting**. The sole camera controller saves position, quaternion and stable standing/seated mode before an immediate cut to a safe artwork-facing pose. A cut avoids flying through architecture from arbitrary vestibule positions and also serves reduced-motion users. Walking, looking and bench actions pause in contemplation. **Return to exploration** or Escape restores the saved state and triggering focus; reset deliberately discards it and keeps its existing instantaneous standing behavior.
+
+The configured +X-facing canvas and outer frame determine the viewing pose. A fixed safe distance and aspect-aware projection fit the entire frame with 20% margin, including narrow windows, without walking through the opposite wall. No detail zoom or higher-resolution asset is added. Only decorative header prominence is reduced; return, reset, help and semantic artwork content stay available.
+
+Metadata was checked against [SMB object 965168](https://search.smb.museum/en/object/obj-965168): Gustave Courbet, *Die Welle*, 1869/1870, Alte Nationalgalerie, A I 967, 112 x 144 cm. The reconstructed plaque says 1870; the DOM explicitly explains that catalog dating takes precedence. The official catalog reproduction credits Staatliche Museen zu Berlin, Alte Nationalgalerie / Jörg P. Anders, Public Domain Mark 1.0. That is not evidence that the current rectified user reference is the same licensed image. Current 1440 x 1120 texture remains validation-only; release requires a verified replacement and asset-specific attribution. No new image download or publication is authorized by P5.
 
 ## 9. Editorial interface and accessibility
 

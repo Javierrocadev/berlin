@@ -18,3 +18,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 @media (hover: hover) { button:hover { border-color: #e8c681; } }
 .artwork-copy { max-width: 680px; border-color: #454942; line-height: 1.8; }
 .artwork-copy p { margin-block: 1rem; }
+
+/* Keep return, help and credits readable; only decorative header copy recedes. */
+main[data-contemplation='true'] > header { opacity: .6; }
+a { text-underline-offset: .2em; }

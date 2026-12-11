@@ -169,3 +169,16 @@ describe('external lightmaps', () => {
     expect(() => bindLightmaps(new Scene(), atlases, [new Texture()])).toThrow(/wall/);
   });
 });
+import { contemplationView } from '../src/domain/contemplation';
+describe('contemplation framing', () => {
+  it('fits the entire frame with margin without entering walls at all aspects', () => {
+    for (const aspect of [.25, .6, 1, 2, 4]) {
+      const view = contemplationView(aspect);
+      expect(insideRoom([view.position[0], view.position[2]])).toBe(true);
+      const halfHeight = Math.tan(view.fov * Math.PI / 360) * view.distance;
+      expect(halfHeight).toBeGreaterThan(1.484 / 2);
+      expect(halfHeight * aspect).toBeGreaterThan(1.777 / 2);
+      expect(view.distance).toBeGreaterThan(.16);
+    }
+  });
+});

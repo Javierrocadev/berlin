@@ -4,9 +4,9 @@ import { insideRoom, standingHeight } from './walking';
 
 export type CameraPose = { position: [number, number, number]; yaw: number; pitch: number };
 export type BenchTrip = { from: CameraPose; to: CameraPose; via: CameraPose['position']; duration: number };
-export type NavigationMode = 'standing' | 'sittingDown' | 'seated' | 'standingUp';
+export type NavigationMode = 'standing' | 'sittingDown' | 'seated' | 'standingUp' | 'contemplation';
 export type NavigationStatus = { mode: NavigationMode; canSit: boolean };
-export type NavigationRequest = { id: number; action: 'sit' | 'stand' | 'reset'; animate: boolean };
+export type NavigationRequest = { id: number; action: 'sit' | 'stand' | 'reset' | 'contemplate' | 'return'; animate: boolean };
 const seat = config.navigation.seated;
 const approachY = Math.min(...config.navigation.standing.walkable_polygon_xy.map(point => point[1]));
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));

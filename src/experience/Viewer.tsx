@@ -43,8 +43,8 @@ function Reflections() {
   return null;
 }
 
-export default function Viewer({ request, ready, onNavigation, onReady, onError }: {
-  request: NavigationRequest; ready: boolean; onNavigation: (state: NavigationStatus) => void; onReady: () => void; onError: () => void;
+export default function Viewer({ request, ready, onNavigation, onReady, onError, onContemplate }: {
+  onContemplate: () => void; request: NavigationRequest; ready: boolean; onNavigation: (state: NavigationStatus) => void; onReady: () => void; onError: () => void;
 }) {
   const loader = useMuseumLoader(onError);
   if (!loader) return null;
@@ -55,7 +55,7 @@ export default function Viewer({ request, ready, onNavigation, onReady, onError 
     <ambientLight intensity={2} layers={1} />
     <directionalLight position={[1, 3, -1]} intensity={3} layers={1} />
     <Reflections />
-    <RoomCamera request={request} ready={ready} onNavigation={onNavigation} />
+    <RoomCamera request={request} ready={ready} onNavigation={onNavigation} onContemplate={onContemplate} />
     <Suspense fallback={null}>
       <Museum onReady={onReady} loader={loader} />
     </Suspense>
