@@ -17,7 +17,11 @@ pnpm dev
 
 Open the localhost URL printed by Vite. Choose **Standing · 1.55 m** or **Seated · 1.18 m**. These buttons switch poses instantly; they are not the future sit/stand interaction.
 
-In standing mode, click or Tab into the canvas: **WASD/arrows** move, **mouse drag or IJKL** look, **Escape** releases focus, and **Reset view** restores the configured starting pose. Movement stays at 1.55 m inside the main room and both side vestibules, connected only through their doorways, with normalized diagonals and wall sliding. Blur/hidden-page events stop held input; resize updates projection without resetting the walking position. Seated mode stays a fixed reference view until P4. Touch scrolling is preserved; dedicated mobile exploration controls are not yet implemented.
+In standing mode, click or Tab into the canvas: **WASD/arrows** move, **mouse drag or IJKL** look, **Escape** releases focus, and **Reset view** restores the configured standing starting pose, including from the bench or during a transition. Movement stays at 1.55 m inside the main room and both side vestibules, connected only through their doorways, with normalized diagonals and wall sliding. Blur/hidden-page events stop held input; resize updates projection without resetting the current position. Touch scrolling is preserved; dedicated mobile exploration controls are not yet implemented.
+
+Approach the front of the bench until **Sit on bench** becomes available. Sitting is local: there is no remote flight from a side room. Once seated at 1.18 m, **A/D or left/right arrows** slide along the bench; forward/backward keys do not leave the rail. Drag or IJKL looks within the forward 180-degree horizontal sweep. **Stand up** returns to the safe point immediately in front of the current seat. Focus returns to the canvas after these actions.
+
+Pointer-triggered sit/stand actions follow a short safe route and turn toward the painting when sitting. Keyboard activation and reduced-motion preferences use immediate valid endpoints. Enabling reduced motion during a trip settles it immediately. Reset remains available during travel; duplicate sit/stand requests are not queued.
 
 ```sh
 pnpm test
@@ -83,3 +87,16 @@ Risk: item 3 (the shared camera controller also handles the existing seated refe
 - Delegation: OpenCode / `subq/subq-savant-latest` supplied only a read-only geometry map, accepted after a parent source spot-check. The parent implemented collision behavior and tests. Exact delegate identity and status are in D1 of `odd/tasks/react-experience.md`.
 
 Risk: item 3 (shared walking collision contract). Rollback boundary: P3a changes to walking logic, associated tests and these documentation additions; keep all prior viewer/standing features and original assets.
+
+## P4 bench interaction checks
+
+- Baseline: `fcf828c`. P4 intentionally replaces the temporary standing/seated reference switches with a local Sit/Stand action. The original standing entry and reset pose remain unchanged; model/config/dependencies and P3a collision math are untouched.
+- Rail and height use the existing configuration. A/D and left/right arrows move at 0.6 m/s along the rail, independently of camera yaw; W/S cannot move off it. Both input paths clamp yaw to the forward 180-degree hemisphere, without wrapping a large drag through the rear.
+- Sitting is allowed only within the configured rail X interval and 0.65 m of the safe front approach. Travel stays at standing height until the front approach, then lowers above the bench to the rail. Standing returns to that valid front point. It never uses an arbitrary room-to-seat line through furniture.
+- The sole camera controller gates transitional input, clears held keys/capture, preserves resize projection and publishes only mode/eligibility changes. Reset cancels travel. Keyboard activation, reduced motion and live preference changes reach exact stable endpoints without waiting for animation events.
+- Unit RED: six failing rail/approach tests against explicit stubs. GREEN: 19/19 total. Production build and TypeScript PASS; existing ~999 KB lazy chunk warning remains, no performance claim.
+- Focused production Chrome bench checks: 3/3 PASS. First full regression: 8/9; pointer-reset image comparison differed in focus-visible state. The corrected test explicitly matches keyboard focus state and asserts the exact camera pose; targeted rerun 1/1 PASS. Parent unit/typecheck/whitespace recheck passed. Independent fresh-copy full suite subsequently passed 9/9, with install/build/typecheck and 19/19 unit tests. Additional lifecycle and exact camera differential probes passed against fcf828c at two viewports. 1,764 reversible paths / 354,564 poses and 20,000 rail/yaw steps satisfied the constraints; 88 asset/config/dependency/standing-source hashes were unchanged.
+- Parent inspected a seated screenshot showing the painting/frame from a bench endpoint. This is diagnostic evidence, not full color/lighting or motion-comfort certification.
+- No simple SubQ task was needed for this coupled behavior. A separate Codex verifier checks the shared camera/input contract; native Gentle AI review remains deferred to the requested other chat, with no approval claimed.
+
+Risk: item 3 (shared camera/input contract). Rollback boundary: P4 bench domain, controller/UI integration, related tests and docs; retain P3a side-room walking and all museum assets.

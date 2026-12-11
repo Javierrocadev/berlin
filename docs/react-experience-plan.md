@@ -2,7 +2,7 @@
 
 Build the interactive *Die Welle* experience with **React, TypeScript, Vite, Three.js and React Three Fiber**, using the existing reconstructed museum rather than rebuilding its architecture in the browser.
 
-**Status (2026-12-11):** P1/P2 reference viewer and P3 main-room standing navigation are implemented and functionally verified. User approved the current visual direction. Access to both side vestibules is implemented and independently verified. Seated movement, transitions, introduction and final calibration remain pending. This document does not authorize deployment or certify browser performance; details marked **proposed** remain adjustable.
+**Status (2026-12-11):** P1/P2 reference viewer and P3 main-room standing navigation are implemented and functionally verified. User approved the current visual direction. Access to both side vestibules is implemented and independently verified. P4 seated movement and safe transitions are implemented and independently verified. Introduction, contemplation and final calibration remain pending. This document does not authorize deployment or certify browser performance; details marked **proposed** remain adjustable.
 
 ## 1. Quick path and delivery order
 
@@ -171,6 +171,8 @@ Define a safe approach/exit point in the standing polygon and a dedicated transi
 
 **Proposed interaction:** enable sitting near the bench, show a clear prompt, project the nearby position onto the rail, and return to a validated nearby standing point when leaving. A global return-to-seat action, if added, needs its own safe route or a reduced-motion cut, not movement through geometry.
 
+**P4 implementation:** a local Sit/Stand action replaces the temporary reference-view switches. Sitting is enabled only inside the front approach rectangle (configured rail X range, Blender Y 0.95–1.60 m for the current config). Travel first reaches Y 0.95 at standing height, then reaches the rail above the seat; standing reverses that last segment. Camera travel uses a distance-scaled duration (minimum 0.5 s) and cubic-bezier(.77, 0, .175, 1), with no momentum on pointer look or rail movement. Keyboard activation and reduced motion skip travel. Reset cancels any trip and restores the original standing view. These are interaction choices, not surveyed architectural facts.
+
 ### Entry and reset
 
 **Confirmed on 2026-12-11:** the final website must show an introduction **before revealing the museum render**. Opening directly on the 3D room is temporary development behavior, not the intended finished entry. Keep the currently approved editorial direction.
@@ -217,7 +219,7 @@ Start with bounded DPR, baked lighting and no post-processing. Add adaptive qual
 
 ## 11. Work packages and acceptance gates
 
-P1/P2 and the initial P3 main-room navigation have been implemented with functional checks recorded in `docs/browser-validation.md`; visual calibration remains open. The P3 side-vestibule extension is verified; P4–P7 are pending. Use `odd/tasks/react-experience.md` for current task and commit evidence.
+P1/P2 and the initial P3 main-room navigation have been implemented with functional checks recorded in `docs/browser-validation.md`; visual calibration remains open. The P3 side-vestibule extension is verified; P4 is also verified; P5–P7 are pending. Use `odd/tasks/react-experience.md` for current task and commit evidence.
 
 | Package | Deliverable | Acceptance gate |
 | --- | --- | --- |
@@ -276,7 +278,7 @@ Consulted for this plan; verify against the exact versions selected during imple
 - [Three.js: color management](https://threejs.org/manual/pages/color-management.html) — texture encoding versus rendering color space.
 - [Three.js: MeshStandardMaterial](https://threejs.org/docs/pages/MeshStandardMaterial.html) — baked lighting and material properties.
 
-**Next implementation step:** P4 seated rail and safe sit/stand transitions. N1–N2 below are now implemented and verified as T3a; N3–N4 remain pending. The breakdown records the original planning sequence and current evidence lives in the task log.
+**Next implementation step:** P5 artwork contemplation. N1–N2 below are implemented and verified as T3a; N3–N4 are implemented and verified as P4. The breakdown records the original planning sequence and current evidence lives in the task log.
 
 ## 15. Next navigation increment: ordered implementation steps
 
@@ -353,9 +355,9 @@ Consulted for this plan; verify against the exact versions selected during imple
 | Work | Planned owner | Delegation status / reason |
 | --- | --- | --- |
 | N1–N2 geometry and collision | Parent; SubQ Savant supplied read-only N1 evidence | Complete in 5316ddc; parent implementation and independent verification passed |
-| N3–N4 camera and transitions | Parent | Pending; shared controller and input state, not independent simple edits |
+| N3–N4 camera and transitions | Parent | P4 complete; shared controller and input state implemented inline, independent verification passed |
 | Small evidence-summary or help-copy task | SubQ with Savant only if worthwhile | Not launched; candidate only once behavior and exact evidence are fixed |
-| N5 high-risk verification | Codex gpt-6.1-sol, medium | T3a completed PASS; later increments require their own applicable checks |
+| N5 high-risk verification | Codex gpt-6.1-sol, medium | T3a and P4 completed PASS; later increments require their own applicable checks |
 
 If a genuinely simple task is later delegated, first check provider/model availability; never silently substitute. Record its task ID, exact provider/model, narrow scope/files, status, returned evidence and parent acceptance in the task log. The parent retains implementation decisions and Git ownership. Do not split core code from its required tests just to create a small delegation.
 

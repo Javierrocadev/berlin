@@ -3,6 +3,7 @@ import { Mesh, MeshStandardMaterial, PlaneGeometry, Scene, Texture } from 'three
 import { toWorld, referencePose } from '../src/configuration/scene';
 import { bindLightmaps } from '../src/experience/lightmaps';
 import { walk, insideRoom, standingHeight, clampPitch } from '../src/domain/walking';
+import { canSit, moveSeated, turnSeated, createBenchTrip, sampleBenchTrip } from '../src/domain/bench';
 
 describe('reference camera contract', () => {
   it('converts Blender coordinates once and preserves configured heights', () => {
@@ -93,6 +94,50 @@ describe('standing navigation', () => {
       expect(insideRoom([start[0] + (result[0] - start[0]) * t, start[2] + (result[2] - start[2]) * t])).toBe(true);
     }
     expect(Math.hypot(result[0] - start[0], result[2] - start[2])).toBeLessThanOrEqual(.05 + 1e-8);
+  });
+});
+
+describe('bench navigation', () => {
+  it('moves along the rail without leaving its endpoints or seated height', () => {
+    expect(moveSeated([1.54, 7, 9], 1, .05)).toEqual([1.55, 1.18, -.22]);
+    expect(moveSeated([-1.54, 7, 9], -1, .05)).toEqual([-1.55, 1.18, -.22]);
+    expect(moveSeated([0, 1.18, -.22], 1, 20)).toEqual(moveSeated([0, 1.18, -.22], 1, .05));
+    expect(moveSeated([0, 1.18, -.22], 0, .05)).toEqual([0, 1.18, -.22]);
+  });
+  it('limits keyboard and large pointer turns to the same forward hemisphere', () => {
+    expect(turnSeated(0, 100)).toBeCloseTo(Math.PI / 2);
+    expect(turnSeated(0, -100)).toBeCloseTo(-Math.PI / 2);
+    expect(turnSeated(Math.PI / 2, .2)).toBeCloseTo(Math.PI / 2);
+    expect(turnSeated(-Math.PI / 2, -.2)).toBeCloseTo(-Math.PI / 2);
+    expect(turnSeated(Math.PI * 2 + .2, .1)).toBeCloseTo(.3);
+  });
+  it('only offers sitting within the safe front approach, not from either vestibule', () => {
+    for (const x of [-1.55, 0, 1.55]) expect(canSit([x, 1.55, -1.3])).toBe(true);
+    for (const point of [[.55, 1.55, -2.65], [-4, 1.55, -4.885], [3.9, 1.55, -1.435], [1.9, 1.55, -1.11]]) {
+      expect(canSit(point)).toBe(false);
+      expect(createBenchTrip('sit', { position: point as [number, number, number], yaw: 0, pitch: 0 })).toBeNull();
+    }
+  });
+  it.each([-1.55, 0, 1.55])('uses a safe reversible approach at rail X=%s', x => {
+    const start = { position: [x, 1.55, -1.4] as [number, number, number], yaw: Math.PI, pitch: -.2 };
+    const sit = createBenchTrip('sit', start)!;
+    expect(sampleBenchTrip(sit, 0)).toEqual(start);
+    const seated = sampleBenchTrip(sit, 1);
+    expect(seated.position).toEqual([x, 1.18, -.22]);
+    expect(Math.abs(seated.yaw)).toBeLessThanOrEqual(Math.PI / 2);
+    const stand = createBenchTrip('stand', seated)!;
+    for (const trip of [sit, stand]) {
+      for (let t = 0; t <= 1; t += .01) {
+        const [px, height, z] = sampleBenchTrip(trip, t).position;
+        expect(px).toBe(x);
+        expect(height).toBeGreaterThanOrEqual(1.18);
+        expect(height).toBeLessThanOrEqual(1.55);
+        if (z <= -.95) expect(insideRoom([px, z])).toBe(true);
+        else expect(z).toBeLessThanOrEqual(-.22);
+      }
+    }
+    expect(sampleBenchTrip(stand, 1).position).toEqual([x, 1.55, -.95]);
+    expect(sampleBenchTrip(stand, 1).yaw).toBe(seated.yaw);
   });
 });
 

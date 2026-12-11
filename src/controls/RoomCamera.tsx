@@ -1,44 +1,125 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { PerspectiveCamera } from 'three';
-import { referencePose, sensorWidth, type Pose } from '../configuration/scene';
+import { referencePose, sensorWidth } from '../configuration/scene';
 import { clampPitch, walk } from '../domain/walking';
+import { canSit, createBenchTrip, moveSeated, sampleBenchTrip, turnSeated,
+  type BenchTrip, type CameraPose, type NavigationMode, type NavigationRequest, type NavigationStatus } from '../domain/bench';
 
 const commands = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyI', 'KeyJ', 'KeyK', 'KeyL']);
+type Props = { request: NavigationRequest; ready: boolean; onNavigation: (state: NavigationStatus) => void };
 
-export function RoomCamera({ pose, resetKey, ready }: { pose: Pose; resetKey: number; ready: boolean }) {
+export function RoomCamera({ request, ready, onNavigation }: Props) {
   const { camera, gl, size, invalidate } = useThree();
   const keys = useRef(new Set<string>());
-  const active = ready && pose === 'standing';
+  const drag = useRef<{ id: number; x: number; y: number } | null>(null);
+  const mode = useRef<NavigationMode>('standing');
+  const transition = useRef<{ trip: BenchTrip; elapsed: number; destination: 'standing' | 'seated' } | null>(null);
+  const reducedMotion = useRef(true);
+  const processed = useRef(-1);
+  const published = useRef('');
+
+  const clearInputs = useCallback(() => {
+    keys.current.clear();
+    const pointer = drag.current;
+    drag.current = null;
+    if (pointer && gl.domElement.hasPointerCapture(pointer.id)) gl.domElement.releasePointerCapture(pointer.id);
+  }, [gl]);
+
+  const publish = useCallback(() => {
+    const state = { mode: mode.current, canSit: mode.current === 'standing' && canSit(camera.position.toArray()) };
+    const signature = state.mode + ':' + state.canSit;
+    if (signature === published.current) return;
+    published.current = signature;
+    gl.domElement.setAttribute('aria-label', state.mode === 'seated' ? 'Explore from the museum bench' : 'Explore the museum room');
+    onNavigation(state);
+  }, [camera, gl, onNavigation]);
+
+  const updateProjection = useCallback(() => {
+    if (!(camera instanceof PerspectiveCamera)) return;
+    camera.aspect = size.width / size.height;
+    const lens = referencePose(mode.current === 'seated' ? 'seated' : 'standing').lens;
+    camera.fov = 2 * Math.atan(sensorWidth / (2 * lens * Math.max(1, camera.aspect))) * 180 / Math.PI;
+    camera.updateProjectionMatrix();
+    invalidate();
+  }, [camera, size, invalidate]);
+
+  const applyPose = useCallback((view: CameraPose) => {
+    camera.position.set(...view.position);
+    camera.rotation.set(view.pitch, view.yaw, 0, 'YXZ');
+  }, [camera]);
+
+  const settle = useCallback((destination: 'standing' | 'seated', view: CameraPose) => {
+    transition.current = null;
+    mode.current = destination;
+    clearInputs();
+    applyPose(view);
+    updateProjection();
+    publish();
+  }, [applyPose, clearInputs, updateProjection, publish]);
 
   useLayoutEffect(() => {
-    const view = referencePose(pose);
+    const view = referencePose('standing');
     camera.layers.enable(1);
     camera.rotation.order = 'YXZ';
     camera.position.set(...view.position);
     camera.lookAt(...view.target);
-    keys.current.clear();
     invalidate();
-  }, [camera, pose, resetKey, invalidate]);
+  }, [camera, invalidate]);
+
+  useLayoutEffect(updateProjection, [updateProjection]);
+
+  useEffect(() => {
+    const query = matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => {
+      reducedMotion.current = query.matches;
+      const current = transition.current;
+      if (query.matches && current) settle(current.destination, current.trip.to);
+    };
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, [settle]);
 
   useLayoutEffect(() => {
-    if (!(camera instanceof PerspectiveCamera)) return;
-    camera.aspect = size.width / size.height;
-    camera.fov = 2 * Math.atan(sensorWidth / (2 * referencePose(pose).lens * Math.max(1, camera.aspect))) * 180 / Math.PI;
-    camera.updateProjectionMatrix();
-    invalidate();
-  }, [camera, size, pose, invalidate]);
+    if (!ready || processed.current === request.id) return;
+    processed.current = request.id;
+    if (request.action === 'reset') {
+      transition.current = null;
+      mode.current = 'standing';
+      clearInputs();
+      const view = referencePose('standing');
+      camera.position.set(...view.position);
+      camera.lookAt(...view.target);
+      updateProjection();
+      publish();
+    } else {
+      if (transition.current || (request.action === 'sit' ? mode.current !== 'standing' : mode.current !== 'seated')) return;
+      const trip = createBenchTrip(request.action, { position: camera.position.toArray(), yaw: camera.rotation.y, pitch: camera.rotation.x });
+      if (!trip) return;
+      const destination = request.action === 'sit' ? 'seated' : 'standing';
+      clearInputs();
+      if (reducedMotion.current || !request.animate) settle(destination, trip.to);
+      else {
+        transition.current = { trip, elapsed: 0, destination };
+        mode.current = request.action === 'sit' ? 'sittingDown' : 'standingUp';
+        publish();
+        invalidate();
+      }
+    }
+    if (request.id > 0) gl.domElement.focus({ preventScroll: true });
+  }, [request, ready, camera, gl, clearInputs, updateProjection, publish, settle, invalidate]);
 
   useEffect(() => {
     const canvas = gl.domElement;
-    canvas.tabIndex = active ? 0 : -1;
-    canvas.setAttribute('aria-label', active ? 'Explore the museum room' : 'Seated museum reference view');
+    canvas.tabIndex = ready ? 0 : -1;
     canvas.setAttribute('aria-describedby', 'navigation-help');
-    let drag: { id: number; x: number; y: number } | null = null;
-    const clear = () => { keys.current.clear(); drag = null; };
+    const turn = (amount: number) => {
+      camera.rotation.y = mode.current === 'seated' ? turnSeated(camera.rotation.y, amount) : camera.rotation.y + amount;
+    };
     const down = (event: KeyboardEvent) => {
-      if (event.code === 'Escape') { clear(); canvas.blur(); return; }
-      if (!active || event.ctrlKey || event.metaKey || event.altKey || !commands.has(event.code)) return;
+      if (event.code === 'Escape') { clearInputs(); canvas.blur(); return; }
+      if (!ready || transition.current || event.ctrlKey || event.metaKey || event.altKey || !commands.has(event.code)) return;
       event.preventDefault();
       keys.current.add(event.code);
       invalidate();
@@ -46,57 +127,66 @@ export function RoomCamera({ pose, resetKey, ready }: { pose: Pose; resetKey: nu
     const up = (event: KeyboardEvent) => { keys.current.delete(event.code); };
     const pointerDown = (event: PointerEvent) => {
       // Touch keeps native page scrolling until dedicated mobile controls exist.
-      if (!active || event.pointerType === 'touch' || event.button !== 0 || drag) return;
+      if (!ready || transition.current || event.pointerType === 'touch' || event.button !== 0 || drag.current) return;
       canvas.focus({ preventScroll: true });
       canvas.setPointerCapture(event.pointerId);
-      drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
     };
     const pointerMove = (event: PointerEvent) => {
-      if (!drag || drag.id !== event.pointerId) return;
-      camera.rotation.y -= (event.clientX - drag.x) * .003;
-      camera.rotation.x = clampPitch(camera.rotation.x - (event.clientY - drag.y) * .003);
-      drag.x = event.clientX; drag.y = event.clientY;
+      const pointer = drag.current;
+      if (!pointer || pointer.id !== event.pointerId) return;
+      turn(-(event.clientX - pointer.x) * .003);
+      camera.rotation.x = clampPitch(camera.rotation.x - (event.clientY - pointer.y) * .003);
+      pointer.x = event.clientX; pointer.y = event.clientY;
       invalidate();
     };
-    const pointerUp = (event: PointerEvent) => {
-      if (drag?.id !== event.pointerId) return;
-      drag = null;
-      if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
-    };
+    const pointerUp = (event: PointerEvent) => { if (drag.current?.id === event.pointerId) clearInputs(); };
     canvas.addEventListener('keydown', down);
     canvas.addEventListener('keyup', up);
     canvas.addEventListener('pointerdown', pointerDown);
     canvas.addEventListener('pointermove', pointerMove);
     canvas.addEventListener('pointerup', pointerUp);
     canvas.addEventListener('pointercancel', pointerUp);
-    canvas.addEventListener('lostpointercapture', clear);
-    canvas.addEventListener('blur', clear);
-    window.addEventListener('blur', clear);
-    document.addEventListener('visibilitychange', clear);
+    canvas.addEventListener('lostpointercapture', clearInputs);
+    canvas.addEventListener('blur', clearInputs);
+    window.addEventListener('blur', clearInputs);
+    document.addEventListener('visibilitychange', clearInputs);
     return () => {
-      clear();
+      clearInputs();
       canvas.removeEventListener('keydown', down);
       canvas.removeEventListener('keyup', up);
       canvas.removeEventListener('pointerdown', pointerDown);
       canvas.removeEventListener('pointermove', pointerMove);
       canvas.removeEventListener('pointerup', pointerUp);
       canvas.removeEventListener('pointercancel', pointerUp);
-      canvas.removeEventListener('lostpointercapture', clear);
-      canvas.removeEventListener('blur', clear);
-      window.removeEventListener('blur', clear);
-      document.removeEventListener('visibilitychange', clear);
+      canvas.removeEventListener('lostpointercapture', clearInputs);
+      canvas.removeEventListener('blur', clearInputs);
+      window.removeEventListener('blur', clearInputs);
+      document.removeEventListener('visibilitychange', clearInputs);
     };
-  }, [active, camera, gl, invalidate]);
+  }, [ready, camera, gl, invalidate, clearInputs]);
 
   useFrame((_, delta) => {
-    if (!active || !keys.current.size) return;
+    if (!ready) return;
+    const current = transition.current;
+    if (current) {
+      current.elapsed += Math.min(delta, .05);
+      if (current.elapsed >= current.trip.duration) settle(current.destination, current.trip.to);
+      else { applyPose(sampleBenchTrip(current.trip, current.elapsed / current.trip.duration)); invalidate(); }
+      return;
+    }
+    if (!keys.current.size) return;
     const held = (...codes: string[]) => Number(codes.some(code => keys.current.has(code)));
     const forward = held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown');
     const side = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft');
     const dt = Math.min(delta, .05);
-    camera.rotation.y += (held('KeyJ') - held('KeyL')) * dt;
+    const turn = (held('KeyJ') - held('KeyL')) * dt;
+    camera.rotation.y = mode.current === 'seated' ? turnSeated(camera.rotation.y, turn) : camera.rotation.y + turn;
     camera.rotation.x = clampPitch(camera.rotation.x + (held('KeyI') - held('KeyK')) * dt);
-    camera.position.set(...walk(camera.position.toArray(), camera.rotation.y, forward, side, dt));
+    camera.position.set(...(mode.current === 'seated'
+      ? moveSeated(camera.position.toArray(), side, dt)
+      : walk(camera.position.toArray(), camera.rotation.y, forward, side, dt)));
+    publish();
     invalidate();
   });
   return null;

@@ -5,7 +5,7 @@ import { Mesh, PMREMGenerator } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import manifest from '../../public/models/lightmaps/manifest.json';
-import type { Pose } from '../configuration/scene';
+import type { NavigationRequest, NavigationStatus } from '../domain/bench';
 import { RoomCamera } from '../controls/RoomCamera';
 import { bindLightmaps } from './lightmaps';
 import { useMuseumLoader } from './useMuseumLoader';
@@ -43,7 +43,9 @@ function Reflections() {
   return null;
 }
 
-export default function Viewer({ pose, resetKey, ready, onReady, onError }: { pose: Pose; resetKey: number; ready: boolean; onReady: () => void; onError: () => void }) {
+export default function Viewer({ request, ready, onNavigation, onReady, onError }: {
+  request: NavigationRequest; ready: boolean; onNavigation: (state: NavigationStatus) => void; onReady: () => void; onError: () => void;
+}) {
   const loader = useMuseumLoader(onError);
   if (!loader) return null;
   return <Canvas frameloop="demand" dpr={[1, 1.5]} camera={{ near: .05, far: 50 }}
@@ -53,7 +55,7 @@ export default function Viewer({ pose, resetKey, ready, onReady, onError }: { po
     <ambientLight intensity={2} layers={1} />
     <directionalLight position={[1, 3, -1]} intensity={3} layers={1} />
     <Reflections />
-    <RoomCamera pose={pose} resetKey={resetKey} ready={ready} />
+    <RoomCamera request={request} ready={ready} onNavigation={onNavigation} />
     <Suspense fallback={null}>
       <Museum onReady={onReady} loader={loader} />
     </Suspense>
