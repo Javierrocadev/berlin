@@ -4,5 +4,7 @@ __pycache__/
 *.blend1
 *.blend2
 node_modules/
+dist/
+public/draco/
 .DS_Store
 Thumbs.db
