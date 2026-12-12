@@ -22,7 +22,7 @@ Specification: docs/react-experience-plan.md. Runner: Vitest, TypeScript, Vite a
 - T3 | S2,S3 | inline (one dependent camera-control unit) | verified | 7/7 unit tests, build/typecheck, 5/5 browser tests; independent camera invariants match 903149f | 45d7343
 - T4 | S2,S3 | inline | verified | seated rail and safe transitions (P4); 19/19 unit, 9/9 Chrome, build and independent verification PASS | 1f11af4
 - T5 | S2,S4,S8 | inline; independent item-3 verification | verified | 20/20 unit, 12/12 Chrome, build/typecheck and exact baseline camera differential PASS | b3f357c
-- T6 | S2,S5,S9 | inline; independent item-3 verification | entrance verified; remaining editorial work pending | 20/20 unit, 15/15 Chrome and independent baseline probes PASS | commit pending
+- T6 | S2,S5,S9 | inline; independent item-3 verification | entrance verified; remaining editorial work pending | 20/20 unit, 15/15 Chrome and independent baseline probes PASS | 103e296
 - T7 | S2,S4 | inline | pending | measured browser validation (P7) | commit pending
 
 - T3a | S3,S6 | inline implementation; delegated read-only footprint map | verified | N1–N2: 13/13 unit, 6/6 Chrome, build/typecheck and independent differential probes PASS | 5316ddc
@@ -90,3 +90,5 @@ Specification: docs/react-experience-plan.md. Runner: Vitest, TypeScript, Vite a
 - D5: Independent item-3 verifier launched via Codex gpt-6.1-sol medium; read-only isolated candidate/baseline verification pending. Candidate source frozen. Full suite after latest resize guard pending verifier; no native review or commit.
 
 - L34: Independent Codex gpt-6.1-sol verifier PASS on isolated final candidate: offline install, 20/20 unit, 15/15 Chrome, build/typecheck; baseline 20/20 unit and 12/12 Chrome. Normal completion, skip, reduced motion, failure retry, resize during motion, static artwork, right vestibule-to-room traversal, reset/bench/contemplation and 16 unchanged hashes passed. Reset snapshots exactly match baseline. Scratch retained in OS temp berlin-p6-verify-4b5aa6020a664582af57b7569f8f64d9. No native review.
+
+- L35: Entrance committed as 103e296 (158 authored additions/deletions). Parent post-verifier unit spot-check 20/20 and whitespace PASS. Native mode on; assessment high/unassessable due untracked inventory; native review remains deferred to separate chat, no consent or approval claimed. No push/PR. The source prototype and reference images remain untracked and untouched. Remaining P6 editorial work and P7 validation are open.
