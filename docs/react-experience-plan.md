@@ -2,7 +2,7 @@
 
 Build the interactive *Die Welle* experience with **React, TypeScript, Vite, Three.js and React Three Fiber**, using the existing reconstructed museum rather than rebuilding its architecture in the browser.
 
-**Status (2026-12-11):** P1/P2 reference viewer and P3 main-room standing navigation are implemented and functionally verified. User approved the current visual direction. Access to both side vestibules is implemented and independently verified. P4 seated movement and safe transitions are implemented and independently verified. P5 contemplation is implemented; final verification is recorded in browser-validation.md. Introduction and final calibration remain pending. This document does not authorize deployment or certify browser performance; details marked **proposed** remain adjustable.
+**Status (2026-12-11):** P1/P2 reference viewer and P3 main-room standing navigation are implemented and functionally verified. User approved the current visual direction. Access to both side vestibules is implemented and independently verified. P4 seated movement and safe transitions are implemented and independently verified. P5 contemplation is implemented; final verification is recorded in browser-validation.md. The accepted P6 entrance is implemented and independently verified; final editorial work and calibration remain pending. This document does not authorize deployment or certify browser performance; details marked **proposed** remain adjustable.
 
 ## 1. Quick path and delivery order
 
@@ -180,6 +180,10 @@ Define a safe approach/exit point in the standing polygon and a dedicated transi
 Implement this entry sequence in P6, after core navigation; record the requirement now without adding an introduction in the current package. Introductory copy, duration, and whether entry uses an explicit button remain to be designed. Heavy assets may load behind the introduction, but loading and errors must remain honest and accessible.
 
 After the introduction, reveal the room and optionally present the artwork with a short skippable camera movement. Use the existing standing pose as the provisional settled view; a seated-first opening remains adjustable. Respect reduced motion, allow skipping optional animation and keep reset tied to a documented stable pose.
+
+### P6 entrance integration
+
+The approved entrance study displays the existing reference painting during real room loading, with a grayscale-to-color effect and indeterminate progress. Once the scene is ready it crossfades into the matching 3D view, then the camera retreats to the right vestibule while the painting remains on its wall. The user can skip the movement; reduced motion goes to the same endpoint. Reset retains the original standing reference pose. Errors retain retry and readable artwork information. The original image remains validation-only and requires rights clearance before publication.
 
 ## 8. Artwork contemplation
 

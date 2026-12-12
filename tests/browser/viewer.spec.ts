@@ -44,9 +44,13 @@ test('failed decoder loading offers retry rather than a falsely ready view', asy
 test('standing exploration moves, looks, stops on blur and resets', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('region', { name: 'Museum reference viewer' })).toHaveAttribute('data-state', 'ready', { timeout: 30000 });
+  // These existing navigation checks start from the original reset pose.
+  await page.getByRole('button', { name: 'Reset view' }).click();
   const canvas = page.locator('canvas');
-  await page.keyboard.press('Tab');
+  await canvas.focus();
+  await page.keyboard.press('Shift');
   await expect(canvas).toBeFocused();
+  const initialPose = await cameraPose(page);
   const initial = await canvas.screenshot();
   await page.keyboard.down('w');
   await page.waitForTimeout(400); // Deliberate held-input duration, not a readiness wait.
@@ -65,6 +69,8 @@ test('standing exploration moves, looks, stops on blur and resets', async ({ pag
   expect((await canvas.screenshot()).equals(stopped)).toBe(true);
   await page.getByRole('button', { name: 'Reset view' }).click();
   await canvas.focus();
+  await page.keyboard.press('Shift');
+  expect(await cameraPose(page)).toEqual(initialPose);
   expect((await canvas.screenshot()).equals(initial)).toBe(true);
   await page.keyboard.press('Escape');
   await expect(canvas).not.toBeFocused();
@@ -73,6 +79,8 @@ test('standing exploration moves, looks, stops on blur and resets', async ({ pag
 test('pointer look can reset to the original standing view', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('region', { name: 'Museum reference viewer' })).toHaveAttribute('data-state', 'ready', { timeout: 30000 });
+  // These existing navigation checks start from the original reset pose.
+  await page.getByRole('button', { name: 'Reset view' }).click();
   const canvas = page.locator('canvas');
   await canvas.focus();
   await page.keyboard.press('Shift'); // Match keyboard focus-visible state before both captures.
@@ -95,6 +103,8 @@ test('walks through both side doors and returns using the production controls', 
   test.setTimeout(120000);
   await page.goto('/');
   await expect(page.getByRole('region', { name: 'Museum reference viewer' })).toHaveAttribute('data-state', 'ready', { timeout: 30000 });
+  // These existing navigation checks start from the original reset pose.
+  await page.getByRole('button', { name: 'Reset view' }).click();
   const canvas = page.locator('canvas');
   // Confirm the decoded/exported GLB really has floor under both passage routes.
   const floorCoverage = await page.evaluate(() => {

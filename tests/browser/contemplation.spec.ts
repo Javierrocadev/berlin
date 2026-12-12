@@ -78,6 +78,7 @@ test('returns exactly to either vestibule without held input or stale snapshots'
   test.setTimeout(90000);
   await observeCamera(page); await page.goto('/');
   await expect(region(page)).toHaveAttribute('data-state', 'ready', { timeout: 30000 });
+  await page.getByRole('button', { name: 'Reset view' }).click();
   for (const [x, z] of [[-4.1, -4.885], [3.9, -1.435]]) {
     await walkTo(page, 0, z); await walkTo(page, x, z);
     const before = await cameraPose(page);

@@ -7,7 +7,7 @@ h2 { font-size: 2rem; margin-block: .5rem 1rem; }
 .eyebrow, .caption, button, .notice { font-family: system-ui, sans-serif; }
 .eyebrow { font-size: .7rem; text-transform: uppercase; letter-spacing: .18em; margin-bottom: .7rem; }
 .caption { color: #bcb8ae; font-size: .8rem; line-height: 1.7; }
-.viewer { height: min(68svh, 850px); min-height: 260px; position: relative; background: #272a27; }
+.viewer { container-type: size; height: min(68svh, 850px); min-height: 260px; position: relative; background: #272a27; }
 .notice { padding: 2rem; line-height: 1.7; }
 .loading { position: absolute; z-index: 1; background: #191c1b; inset: 0; display: grid; place-content: center; gap: 1rem; }
 button { min-height: 44px; padding: .65rem 1rem; border: 1px solid #74776f; border-radius: 2px; font-size: .8rem; cursor: pointer; }
@@ -22,3 +22,12 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 /* Keep return, help and credits readable; only decorative header copy recedes. */
 main[data-contemplation='true'] > header { opacity: .6; }
 a { text-underline-offset: .2em; }
+
+.entrance-overlay { position: absolute; z-index: 2; inset: 0; display: grid; place-items: center; background: #191c1b; opacity: 1; transition: opacity 1.2s ease; }
+.entrance-overlay img { width: min(80cqw, 90cqh, 900px); height: auto; animation: entrance-develop 3s ease-in-out forwards; transition: filter 1.2s ease; }
+.entrance-overlay progress { position: absolute; bottom: 1.5rem; width: 64px; height: 4px; accent-color: #ded4bf; }
+.entrance-overlay[data-revealing='true'] { opacity: 0; pointer-events: none; }
+.entrance-overlay[data-revealing='true'] img { animation: none; filter: none; }
+.entrance-skip { position: absolute; right: 1rem; bottom: 1rem; z-index: 3; }
+@keyframes entrance-develop { from { filter: grayscale(1); } to { filter: grayscale(0); } }
+@media (prefers-reduced-motion: reduce) { .entrance-overlay { transition: none; } .entrance-overlay img { animation: none; } }

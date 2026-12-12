@@ -15,7 +15,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the localhost URL printed by Vite. The room starts at the standing reference pose. Approach the bench for **Sit on bench**; the old reference-view switches have been replaced. Select the painting or use **Contemplate the painting** for a framed view; Return/Escape restores your previous view.
+Open the localhost URL printed by Vite. The entrance ends at standing height in the right vestibule, looking toward the painting. **Reset view** restores the original standing reference pose. Approach the bench for **Sit on bench**; the old reference-view switches have been replaced. Select the painting or use **Contemplate the painting** for a framed view; Return/Escape restores your previous view.
 
 In standing mode, click or Tab into the canvas: **WASD/arrows** move, **mouse drag or IJKL** look, **Escape** releases focus, and **Reset view** restores the configured standing starting pose, including from the bench or during a transition. Movement stays at 1.55 m inside the main room and both side vestibules, connected only through their doorways, with normalized diagonals and wall sliding. Blur/hidden-page events stop held input; resize updates projection without resetting the current position. Touch scrolling is preserved; dedicated mobile exploration controls are not yet implemented.
 
@@ -111,3 +111,10 @@ Risk: item 3 (shared camera/input contract). Rollback boundary: P4 bench domain,
 - Native review remains reserved for the previously requested separate chat; no native approval is claimed.
 
 Risk: item 3 (shared camera/input contract). Rollback boundary: P5 domain/controller/UI changes and their tests/docs; retain all P4 bench, P3a vestibule behavior and assets.
+
+## P6 entrance integration
+
+- Baseline: `b0fb23e`. The room loads behind an indeterminate progress indicator and the painting develops from grayscale to color. After a crossfade, the single camera owner retreats from the stationary artwork to the right vestibule. Skip/reduced motion reach the same endpoint. Reset still uses the original standing reference.
+- Focused RED: missing entrance overlay. Implementation typecheck/build and focused initial browser test PASS. Initial full regression reached 14/15: remaining screenshot comparison differed after keyboard versus pointer focus; aligned focus state and checked exact camera pose, then targeted rerun passed. After the resize guard, independent fresh-copy verification passed: candidate 20/20 unit and 15/15 Chrome; baseline 20/20 unit and 12/12 Chrome. Normal completion, skip, reduced motion, retry, resize during travel, stationary artwork, traversal from the right vestibule, reset, bench and contemplation passed. Reset snapshots matched baseline; 16 asset/config/domain/dependency hashes were unchanged. No new asset or dependency; current reproduction remains validation-only.
+
+Risk: item 3 (shared camera/input contract). Native review remains reserved for the previously requested separate chat.

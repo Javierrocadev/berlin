@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { PerspectiveCamera, Raycaster, Vector2 } from 'three';
+import { MathUtils, PerspectiveCamera, Raycaster, Vector2, Vector3 } from 'three';
 import { referencePose, sensorWidth } from '../configuration/scene';
 import { clampPitch, walk } from '../domain/walking';
 import { canSit, createBenchTrip, moveSeated, sampleBenchTrip, turnSeated,
@@ -8,11 +8,15 @@ import { canSit, createBenchTrip, moveSeated, sampleBenchTrip, turnSeated,
 import { contemplationView } from '../domain/contemplation';
 
 const commands = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyI', 'KeyJ', 'KeyK', 'KeyL']);
-type Props = { request: NavigationRequest; ready: boolean; onNavigation: (state: NavigationStatus) => void; onContemplate: () => void };
+type Props = { request: NavigationRequest; ready: boolean; onNavigation: (state: NavigationStatus) => void; onContemplate: () => void; entrance: 'loading' | 'revealing' | 'travel' | 'done'; onEntranceComplete: () => void };
 
-export function RoomCamera({ request, ready, onNavigation, onContemplate }: Props) {
+export function RoomCamera({ request, ready, onNavigation, onContemplate, entrance, onEntranceComplete }: Props) {
   const { camera, gl, size, scene, invalidate } = useThree();
   const previous = useRef<{ position: typeof camera.position; quaternion: typeof camera.quaternion; mode: 'standing' | 'seated' } | null>(null);
+  const entranceOrigin = useRef(new Vector3());
+  const entranceElapsed = useRef(0);
+  const entranceEnd = useMemo(() => new Vector3(4.1, 1.55, -1.435), []);
+  const entranceTarget = useMemo(() => new Vector3(-2.33, 1.84, -2.195), []);
   const keys = useRef(new Set<string>());
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
   const mode = useRef<NavigationMode>('standing');
@@ -74,15 +78,26 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate }: Prop
   }, [camera, clearInputs, updateProjection, publish]);
 
   useLayoutEffect(() => {
-    const view = referencePose('standing');
     camera.layers.enable(1);
     camera.rotation.order = 'YXZ';
-    camera.position.set(...view.position);
-    camera.lookAt(...view.target);
+    processed.current = 0;
     invalidate();
   }, [camera, invalidate]);
 
+  useLayoutEffect(() => {
+    if (!(camera instanceof PerspectiveCamera) || entrance === 'done' || entrance === 'travel') return;
+    const aspect = size.width / size.height;
+    const fov = 2 * Math.atan(sensorWidth / (2 * referencePose('standing').lens * Math.max(1, aspect)));
+    const pictureWidth = Math.min(size.width * .8, size.height * .9, 900);
+    const distance = 1.44 / (2 * (pictureWidth / size.width) * aspect * Math.tan(fov / 2));
+    entranceOrigin.current.set(entranceTarget.x + distance, entranceTarget.y, entranceTarget.z);
+    camera.position.copy(entranceOrigin.current);
+    camera.lookAt(entranceTarget);
+    invalidate();
+  }, [camera, entrance, size, entranceTarget, invalidate]);
+
   useLayoutEffect(updateProjection, [updateProjection]);
+  useLayoutEffect(() => { if (entrance === 'done' && entranceElapsed.current < 1) { camera.position.copy(entranceEnd); camera.lookAt(entranceTarget); entranceElapsed.current = 1; invalidate(); } else if (entrance === 'travel') invalidate(); }, [entrance, camera, entranceEnd, entranceTarget, invalidate]);
 
   useEffect(() => {
     const query = matchMedia('(prefers-reduced-motion: reduce)');
@@ -218,6 +233,13 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate }: Prop
   }, [ready, camera, gl, scene, invalidate, clearInputs, onContemplate, returnToExploration]);
 
   useFrame((_, delta) => {
+    if (entrance === 'travel') {
+      entranceElapsed.current = reducedMotion.current ? 1 : Math.min(1, entranceElapsed.current + Math.min(delta, .05) / 5);
+      camera.position.lerpVectors(entranceOrigin.current, entranceEnd, MathUtils.smootherstep(entranceElapsed.current, 0, 1));
+      camera.lookAt(entranceTarget);
+      if (entranceElapsed.current >= 1) onEntranceComplete(); else invalidate();
+      return;
+    }
     if (!ready || mode.current === 'contemplation') return;
     const current = transition.current;
     if (current) {

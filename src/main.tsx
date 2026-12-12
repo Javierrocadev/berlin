@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useCallback, useState, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useCallback, useState, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
 import type { NavigationRequest, NavigationStatus } from './domain/bench';
@@ -26,8 +26,17 @@ function App() {
   const [navigation, setNavigation] = useState<NavigationStatus>({ mode: 'standing', canSit: false });
   const [request, setRequest] = useState<NavigationRequest>({ id: 0, action: 'reset', animate: false });
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
-  const onReady = useCallback(() => setStatus('ready'), []);
-  const onError = useCallback(() => setStatus('error'), []);
+  const [entrance, setEntrance] = useState<'loading' | 'revealing' | 'travel' | 'done'>('loading');
+  const onReady = useCallback(() => {
+    requestAnimationFrame(() => requestAnimationFrame(() => setEntrance(current => current === 'loading' ? 'revealing' : current)));
+  }, []);
+  const finishEntrance = useCallback(() => { setEntrance('done'); setStatus('ready'); }, []);
+  useEffect(() => {
+    if (entrance !== 'revealing') return;
+    const timeout = window.setTimeout(() => setEntrance('travel'), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1200);
+    return () => clearTimeout(timeout);
+  }, [entrance]);
+  const onError = useCallback(() => { setStatus('error'); setEntrance('done'); }, []);
   const contemplating = navigation.mode === 'contemplation';
   const returnFocus = useRef<HTMLElement | null>(null);
   const contemplateButton = useRef<HTMLButtonElement>(null);
@@ -56,10 +65,14 @@ function App() {
     </header>
     <section aria-label="Museum reference viewer" aria-busy={status === 'loading'} data-state={status} data-navigation={navigation.mode}>
       <div className="viewer">
-        {status === 'loading' && <div className="loading notice"><label htmlFor="model-load">Loading the room and baked light</label><progress id="model-load" /></div>}
+        {status === 'loading' && entrance !== 'done' && <div className="entrance-overlay" data-revealing={entrance !== 'loading'} role="status" aria-label="Loading the room">
+          <img src={`${import.meta.env.BASE_URL}artworks/die-welle-rectified-ref.png`} alt="" />
+          {entrance === 'loading' && <progress aria-label="Loading the room" />}
+        </div>}
+        {status === 'loading' && (entrance === 'revealing' || entrance === 'travel') && <button className="entrance-skip" onClick={finishEntrance}>Skip entrance</button>}
         {status === 'error' ? <FailureMessage /> : <ViewerBoundary onError={onError}>
           <Suspense fallback={null}>
-            <Viewer request={request} ready={status === 'ready'} onNavigation={setNavigation} onReady={onReady} onError={onError} onContemplate={enterContemplation} />
+            <Viewer request={request} ready={status === 'ready'} onNavigation={setNavigation} onReady={onReady} onError={onError} onContemplate={enterContemplation} entrance={entrance} onEntranceComplete={finishEntrance} />
           </Suspense>
         </ViewerBoundary>}
       </div>

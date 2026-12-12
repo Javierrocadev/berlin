@@ -14,13 +14,15 @@ Specification: docs/react-experience-plan.md. Runner: Vitest, TypeScript, Vite a
 
 - S8: "Continúa con P5 / T5, el modo contemplación de Die Welle. Lee `docs/react-experience-plan.md`, especialmente la sección 8, y `odd/tasks/react-experience.md`. Revisa `docs/browser-validation.md` para conocer las comprobaciones realizadas. Preserva la navegación de pie, los laterales y el banco. Al salir de contemplación, restaura exactamente la posición, orientación y modo anteriores. No implementes todavía la introducción ni la animación del reset. Comprueba resolución y derechos antes de añadir zoom de alta resolución. Implementa, prueba y actualiza la documentación."
 
+- S9: "vale, aplica esto al original entonces" ? integrate the accepted entrance study into the original experience, including grayscale loading and visible progress, and retain existing navigation.
+
 ## Tasks
 - T1 | S1,S2,S4 | inline (dependent foundation/viewer, no parallel writer units) | verified | offline install, 4/4 tests, TypeScript/build, independent setup verification passed | 903149f
 - T2 | S2,S3,S4 | inline | implemented; final visual calibration pending | 3/3 browser tests and independent decoder correction recheck passed; source render color differences remain | 903149f
 - T3 | S2,S3 | inline (one dependent camera-control unit) | verified | 7/7 unit tests, build/typecheck, 5/5 browser tests; independent camera invariants match 903149f | 45d7343
 - T4 | S2,S3 | inline | verified | seated rail and safe transitions (P4); 19/19 unit, 9/9 Chrome, build and independent verification PASS | 1f11af4
 - T5 | S2,S4,S8 | inline; independent item-3 verification | verified | 20/20 unit, 12/12 Chrome, build/typecheck and exact baseline camera differential PASS | b3f357c
-- T6 | S2,S5 | inline | pending | introduction before render, editorial motion/accessibility (P6) | commit pending
+- T6 | S2,S5,S9 | inline; independent item-3 verification | entrance verified; remaining editorial work pending | 20/20 unit, 15/15 Chrome and independent baseline probes PASS | commit pending
 - T7 | S2,S4 | inline | pending | measured browser validation (P7) | commit pending
 
 - T3a | S3,S6 | inline implementation; delegated read-only footprint map | verified | N1–N2: 13/13 unit, 6/6 Chrome, build/typecheck and independent differential probes PASS | 5316ddc
@@ -76,3 +78,15 @@ Specification: docs/react-experience-plan.md. Runner: Vitest, TypeScript, Vite a
 - L28: Independent /root/verify_contemplation completed PASS: candidate20unit12Chrome, baseline19unit9Chrome, offline installs/build/typecheck; exact standing/reset/clamped-seat position/quaternion/FOV/aspect/clipping differential, six motion/input/focus cycles,13 unchanged asset/config/dependency hashes. No source corrections. Native review stays deferred to the separate chat; no native approval. T5 verified; P6/P7 remain pending.
 
 - L29: P5 committed as b3f357c (285 authored additions/deletions). Parent post-verifier unit spot-check 20/20 and whitespace PASS. Native mode on; read-only committed assessment returned high/unassessable because reference screenshots require explicit untracked inventory declaration. Native review remains deferred to separate chat, no consent or approval claimed. No push/PR. Temp cleanup was denied by runtime policy; no bypass attempted. Retained verifier scratch: OS temp berlin-p5-verify-d4ce47a639674aa1a5f92cee96bb67a1, berlin-p5-baseline-tests, berlin-browser-tests and two mwg-guide files.
+
+- L30 (2026-12-12): "vale, aplica esto al original entonces" Apply accepted textless entrance prototype to the original. Existing untracked prototype and reference images are preserved. Risk item 3: single shared camera/input contract. Loading failure, reduced motion, skip, standing/bench/vestibule and contemplation regressions require verification.
+
+- L31: P6 entrance RED browser missing overlay; typecheck/build and focused 1/1 browser GREEN, unit20/20. Full regression and independent item-3 verification pending. Existing prototype/reference images preserved; no asset/dependency changes.
+
+- L32: Initial full Chrome regression 9/13: four older tests assumed the previous startup pose or a straight path through a wall from the new vestibule. The baseline regression scenarios now explicitly use Reset, whose destination remains unchanged; the dedicated entrance tests assert the new startup pose, skip, reduced motion and error recovery (3/3 PASS). Rebuilt after matching loader image width to the viewer container; final 15-test suite running.
+
+- L33: Rebuilt candidate full Chrome 14/15; final reset screenshot comparison differed in focus-visible state, corrected test to match keyboard focus and assert exact pose, targeted rerun 1/1 PASS. Added guard to avoid recalculating the travel origin on resize. Final candidate full suite requires recheck; independent item-3 verification pending. No commit.
+
+- D5: Independent item-3 verifier launched via Codex gpt-6.1-sol medium; read-only isolated candidate/baseline verification pending. Candidate source frozen. Full suite after latest resize guard pending verifier; no native review or commit.
+
+- L34: Independent Codex gpt-6.1-sol verifier PASS on isolated final candidate: offline install, 20/20 unit, 15/15 Chrome, build/typecheck; baseline 20/20 unit and 12/12 Chrome. Normal completion, skip, reduced motion, failure retry, resize during motion, static artwork, right vestibule-to-room traversal, reset/bench/contemplation and 16 unchanged hashes passed. Reset snapshots exactly match baseline. Scratch retained in OS temp berlin-p6-verify-4b5aa6020a664582af57b7569f8f64d9. No native review.
