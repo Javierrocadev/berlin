@@ -19,7 +19,7 @@ Specification: docs/react-experience-plan.md. Runner: Vitest, TypeScript, Vite a
 - T2 | S2,S3,S4 | inline | implemented; final visual calibration pending | 3/3 browser tests and independent decoder correction recheck passed; source render color differences remain | 903149f
 - T3 | S2,S3 | inline (one dependent camera-control unit) | verified | 7/7 unit tests, build/typecheck, 5/5 browser tests; independent camera invariants match 903149f | 45d7343
 - T4 | S2,S3 | inline | verified | seated rail and safe transitions (P4); 19/19 unit, 9/9 Chrome, build and independent verification PASS | 1f11af4
-- T5 | S2,S4,S8 | inline; independent item-3 verification | verified | 20/20 unit, 12/12 Chrome, build/typecheck and exact baseline camera differential PASS | commit pending
+- T5 | S2,S4,S8 | inline; independent item-3 verification | verified | 20/20 unit, 12/12 Chrome, build/typecheck and exact baseline camera differential PASS | b3f357c
 - T6 | S2,S5 | inline | pending | introduction before render, editorial motion/accessibility (P6) | commit pending
 - T7 | S2,S4 | inline | pending | measured browser validation (P7) | commit pending
 
@@ -74,3 +74,5 @@ Specification: docs/react-experience-plan.md. Runner: Vitest, TypeScript, Vite a
 - D4 (2026-12-12): Mapping task node:delegated-task:command%3Amcp%3A8a314c34-0aae-4b06-a0f7-b93e1364370b%3Adelegate-task%3A81f38a72-a5bc-403e-a938-655ad3561fae, Codex gpt-6-luna high, completed read-only and accepted after parent spot-check. No writer delegation. Independent verifier /root/verify_contemplation, Codex gpt-6.1-sol medium, checking candidate against da72eb9 in OS-temp copies; pending.
 
 - L28: Independent /root/verify_contemplation completed PASS: candidate20unit12Chrome, baseline19unit9Chrome, offline installs/build/typecheck; exact standing/reset/clamped-seat position/quaternion/FOV/aspect/clipping differential, six motion/input/focus cycles,13 unchanged asset/config/dependency hashes. No source corrections. Native review stays deferred to the separate chat; no native approval. T5 verified; P6/P7 remain pending.
+
+- L29: P5 committed as b3f357c (285 authored additions/deletions). Parent post-verifier unit spot-check 20/20 and whitespace PASS. Native mode on; read-only committed assessment returned high/unassessable because reference screenshots require explicit untracked inventory declaration. Native review remains deferred to separate chat, no consent or approval claimed. No push/PR. Temp cleanup was denied by runtime policy; no bypass attempted. Retained verifier scratch: OS temp berlin-p5-verify-d4ce47a639674aa1a5f92cee96bb67a1, berlin-p5-baseline-tests, berlin-browser-tests and two mwg-guide files.
