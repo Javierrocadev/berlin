@@ -72,7 +72,7 @@ def read_glb(path, manifest):
         offset = binary_start + view.get('byteOffset', 0)
         with Image.open(io.BytesIO(raw[offset:offset+view['byteLength']])) as image:
             image_sizes[node['name']] = list(image.size)
-    checks['artwork_resolution'] = image_sizes.get('DieWelle_Canvas') == [1440,1120]
+    checks['artwork_resolution'] = image_sizes.get('DieWelle_Canvas') == [1654,1284]
     checks['plaque_resolution'] = image_sizes.get('DieWelle_Museum_Title_Plaque') == [1024,680]
     checks['manifest_materials'] = {m for a in manifest['atlases'].values() for m in a['materials']} <= {m['name'] for m in doc['materials']}
     triangles = sum(doc['accessors'][p['indices']]['count']//3 for p in primitives)

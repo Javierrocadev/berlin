@@ -31,7 +31,7 @@
         "triangle_budget": true,
         "byte_budget": true
       },
-      "bytes": 1047972,
+      "bytes": 1271780,
       "nodes": 11,
       "primitives": 25,
       "triangles": 55632,
@@ -62,7 +62,7 @@
         "manifest_materials": true,
         "triangle_budget": true
       },
-      "bytes": 2244764,
+      "bytes": 2554136,
       "nodes": 11,
       "primitives": 25,
       "triangles": 55632,
