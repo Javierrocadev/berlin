@@ -111,9 +111,24 @@ describe('bench navigation', () => {
     expect(turnSeated(-Math.PI / 2, -.2)).toBeCloseTo(-Math.PI / 2);
     expect(turnSeated(Math.PI * 2 + .2, .1)).toBeCloseTo(.3);
   });
+  it('allows sitting from farther in front while keeping the route within the room', () => {
+    for (const position of [[.55, 1.55, -1.8], [.55, 1.55, -2.65], [1.75, 1.55, -1.3], [0, 1.55, -5.27]] as [number, number, number][]) {
+      const start = { position, yaw: 0, pitch: 0 };
+      expect(canSit(start.position)).toBe(true);
+      const trip = createBenchTrip('sit', start);
+      expect(trip).not.toBeNull();
+      for (let t = 0; t <= 1; t += .05) {
+        const [px, height, z] = sampleBenchTrip(trip!, t).position;
+        expect(height).toBeGreaterThanOrEqual(1.18);
+        expect(height).toBeLessThanOrEqual(1.55);
+        if (z <= -.95) expect(insideRoom([px, z])).toBe(true);
+      }
+      expect(sampleBenchTrip(trip!, 1).position).toEqual([Math.max(-1.55, Math.min(1.55, position[0])), 1.18, -.22]);
+    }
+  });
   it('only offers sitting within the safe front approach, not from either vestibule', () => {
     for (const x of [-1.55, 0, 1.55]) expect(canSit([x, 1.55, -1.3])).toBe(true);
-    for (const point of [[.55, 1.55, -2.65], [-4, 1.55, -4.885], [3.9, 1.55, -1.435], [1.9, 1.55, -1.11]]) {
+    for (const point of [[0, 1.55, -5.28], [.55, 1.55, -5.6], [-4, 1.55, -4.885], [3.9, 1.55, -1.435], [1.9, 1.55, -1.11]]) {
       expect(canSit(point)).toBe(false);
       expect(createBenchTrip('sit', { position: point as [number, number, number], yaw: 0, pitch: 0 })).toBeNull();
     }
@@ -169,7 +184,7 @@ describe('external lightmaps', () => {
     expect(() => bindLightmaps(new Scene(), atlases, [new Texture()])).toThrow(/wall/);
   });
 });
-import { contemplationView } from '../src/domain/contemplation';
+import { contemplationView, plaqueView } from '../src/domain/contemplation';
 describe('contemplation framing', () => {
   it('fits the entire frame with margin without entering walls at all aspects', () => {
     for (const aspect of [.25, .6, 1, 2, 4]) {
@@ -179,6 +194,22 @@ describe('contemplation framing', () => {
       expect(halfHeight).toBeGreaterThan(1.484 / 2);
       expect(halfHeight * aspect).toBeGreaterThan(1.777 / 2);
       expect(view.distance).toBeGreaterThan(.16);
+    }
+  });
+  it('zooms into the plaque with margin and fills ~69% of the limiting viewport axis', () => {
+    for (const aspect of [.25, .6, 1, 1.44, 1.78, 4]) {
+      const view = plaqueView(aspect);
+      expect(view.faceDistance).toBeGreaterThan(.2);
+      expect(view.distance).toBeGreaterThan(view.faceDistance);
+      expect(view.fov).toBeGreaterThan(0);
+      expect(view.fov).toBeLessThan(180);
+      expect(view.normal[0]).toBeCloseTo(Math.sin(38 * Math.PI / 180), 6);
+      expect(view.normal[1]).toBeCloseTo(Math.cos(38 * Math.PI / 180), 6);
+      expect(view.normal[2]).toBe(0);
+      const halfHeight = Math.tan(view.fov * Math.PI / 360) * view.faceDistance;
+      expect(halfHeight).toBeGreaterThan(.116 / 2);
+      expect(halfHeight * aspect).toBeGreaterThan(.175 / 2);
+      expect(Math.max((.116 / 2) / halfHeight, (.175 / 2) / (halfHeight * aspect))).toBeCloseTo(1 / 1.44, 6);
     }
   });
 });

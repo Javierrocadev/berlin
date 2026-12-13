@@ -1,0 +1,9 @@
+html, body, #root, .study { width: 100%; height: 100%; margin: 0; }
+.study { position: relative; overflow: hidden; background: #191c1b; }
+.study-loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; background: #191c1b; opacity: 1; transition: opacity 1.2s ease; }
+.study-loading img { width: min(80vw, 90vh); max-width: 900px; height: auto; animation: develop 3s ease-in-out forwards; transition: filter 1.2s ease; }
+@keyframes develop { from { filter: grayscale(1); } to { filter: grayscale(0); } }
+.study-loading[data-revealing="true"] img { animation: none; filter: none; }
+.study-loading[data-revealing="true"] { opacity: 0; pointer-events: none; }
+.study-progress { position: absolute; top: calc(50% + min(31.11vw, 35vh, 350px) + 1.4rem); width: 64px; height: 4px; accent-color: #ded4bf; }
+@media (prefers-reduced-motion: reduce) { .study-loading { transition: none; } .study-loading img { animation: none; } }

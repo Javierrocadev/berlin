@@ -1,0 +1,210 @@
+import { Fragment, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { pianoGeometry } from './pianoGeometry';
+
+type Props = { src: string };
+
+/** Floating top-right music control rendered as a single-SVG light-ink piano. */
+export function MusicToggle({ src }: Props) {
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const id = useId().replace(/:/g, '');
+
+  useEffect(() => () => {
+    audioRef.current?.pause();
+  }, []);
+
+  const toggle = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) {
+      void audio.play().catch(() => {
+        setPlaying(false);
+      });
+    } else {
+      audio.pause();
+    }
+  };
+
+  return (
+    <>
+      <audio
+        ref={audioRef}
+        src={src}
+        loop
+        preload="none"
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}
+      />
+      <button
+        type="button"
+        className="music-toggle"
+        aria-label={playing ? 'Pause music' : 'Play music'}
+        data-playing={playing}
+        onClick={toggle}
+      >
+        <svg className="piano-icon" viewBox="0 0 1000 1000" aria-hidden="true">
+          <defs>
+            <filter id={`${id}-ink`} x="-5%" y="-5%" width="110%" height="110%" colorInterpolationFilters="sRGB">
+              <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="2" seed="14" result="noise" />
+              <feDisplacementMap in="SourceGraphic" in2="noise" scale="6" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+            <linearGradient id={`${id}-fade-back`} x1="25%" y1="10%" x2="85%" y2="40%">
+              <stop offset="0%" stopColor="white" stopOpacity="0" />
+              <stop offset="30%" stopColor="white" stopOpacity="1" />
+              <stop offset="100%" stopColor="white" stopOpacity="1" />
+            </linearGradient>
+            <mask id={`${id}-back-mask`}>
+              <rect x="280" y="100" width="760" height="350" fill={`url(#${id}-fade-back)`} />
+            </mask>
+            <linearGradient id={`${id}-fade-bottom`} x1="0" y1="985" x2="0" y2="740" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="white" stopOpacity="0" />
+              <stop offset="55%" stopColor="white" stopOpacity="0.9" />
+              <stop offset="100%" stopColor="white" stopOpacity="1" />
+            </linearGradient>
+            <mask id={`${id}-edge-mask`}>
+              <rect x="0" y="0" width="1000" height="1000" fill={`url(#${id}-fade-bottom)`} />
+            </mask>
+            <linearGradient id={`${id}-cavity`} x1="28%" y1="0%" x2="72%" y2="100%">
+              <stop offset="0%" stopColor="rgba(0,0,0,0.32)" />
+              <stop offset="45%" stopColor="rgba(0,0,0,0.1)" />
+              <stop offset="85%" stopColor="rgba(0,0,0,0)" />
+            </linearGradient>
+            {pianoGeometry.whiteKeys.map((key, index) => (
+              <clipPath key={`wclip-${index}`} id={`${id}-wclip-${index}`}>
+                <polygon points={key.polygonPoints} />
+              </clipPath>
+            ))}
+            {pianoGeometry.blackKeys.map((key, index) => (
+              <clipPath key={`bclip-${index}`} id={`${id}-bclip-${index}`}>
+                <polygon points={key.slotClipPoints} />
+              </clipPath>
+            ))}
+          </defs>
+
+          <g mask={`url(#${id}-edge-mask)`}>
+            <g transform="translate(540 565) scale(1.06) rotate(-58) translate(-500 -500)">
+              {pianoGeometry.whiteKeys.map((key, index) => (
+                <g key={`white-${index}`} clipPath={`url(#${id}-wclip-${index})`}>
+                  <polygon
+                    className={`piano-cavity piano-cavity-${index}`}
+                    points={key.polygonPoints}
+                    fill={`url(#${id}-cavity)`}
+                  />
+                  <polygon
+                    className={`piano-key piano-white-key piano-white-key-${index}`}
+                    points={key.polygonPoints}
+                    fill="#ffffff"
+                    style={
+                      {
+                        '--hinge-x': key.hingeX,
+                        '--hinge-y': key.hingeY,
+                        '--press-rot': key.pressRot,
+                        '--press-skew': key.pressSkew,
+                        '--press-scale-y': key.pressScaleY,
+                      } as CSSProperties
+                    }
+                  />
+                </g>
+              ))}
+
+              <g filter={`url(#${id}-ink)`}>
+                <g mask={`url(#${id}-back-mask)`}>
+                  <line
+                    x1={pianoGeometry.backLine.x1}
+                    y1={pianoGeometry.backLine.y1}
+                    x2={pianoGeometry.backLine.x2}
+                    y2={pianoGeometry.backLine.y2}
+                    stroke="var(--piano-halo)"
+                    strokeWidth={pianoGeometry.backLine.strokeWidth + 8}
+                    strokeLinecap="round"
+                  />
+                  <line
+                    x1={pianoGeometry.backLine.x1}
+                    y1={pianoGeometry.backLine.y1}
+                    x2={pianoGeometry.backLine.x2}
+                    y2={pianoGeometry.backLine.y2}
+                    stroke="#0a0a0a"
+                    strokeWidth={pianoGeometry.backLine.strokeWidth}
+                    strokeLinecap="round"
+                  />
+                </g>
+                {pianoGeometry.dividers.map((line, index) => (
+                  <Fragment key={`divider-${index}`}>
+                    <line
+                      x1={line.x1}
+                      y1={line.y1}
+                      x2={line.x2}
+                      y2={line.y2}
+                      stroke="var(--piano-halo)"
+                      strokeWidth={line.strokeWidth + 6}
+                      strokeLinecap="round"
+                    />
+                    <line
+                      x1={line.x1}
+                      y1={line.y1}
+                      x2={line.x2}
+                      y2={line.y2}
+                      stroke="#0a0a0a"
+                      strokeWidth={line.strokeWidth}
+                      strokeLinecap="round"
+                    />
+                  </Fragment>
+                ))}
+              </g>
+
+              {pianoGeometry.blackKeys.map((key, index) => (
+                <g key={`black-${index}`} clipPath={`url(#${id}-bclip-${index})`}>
+                  <polygon points={key.footprintPoints} fill="#000000" opacity="0.65" />
+                  <g
+                    className={`piano-key piano-black-key piano-black-key-${index}`}
+                    style={
+                      {
+                        '--hinge-x': key.hingeX,
+                        '--hinge-y': key.hingeY,
+                        '--press-rot': key.pressRot,
+                        '--press-skew': key.pressSkew,
+                        '--press-scale-y': key.pressScaleY,
+                      } as CSSProperties
+                    }
+                  >
+                    <polygon
+                      points={key.faces.base}
+                      fill="#000000"
+                      stroke="var(--piano-halo)"
+                      strokeWidth="10"
+                      strokeLinejoin="round"
+                      paintOrder="stroke"
+                    />
+                    <polygon points={key.faces.front} fill="#141414" />
+                    <polygon points={key.faces.left} fill="#050505" />
+                    <polygon points={key.faces.right} fill="#050505" />
+                    <polygon points={key.faces.top} fill="#000000" />
+                    <polyline
+                      points={key.bevelPolyline}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={key.strokeWidth}
+                      strokeLinejoin="round"
+                      opacity="0.92"
+                    />
+                    <line
+                      x1={key.bevelEdgeLine.x1}
+                      y1={key.bevelEdgeLine.y1}
+                      x2={key.bevelEdgeLine.x2}
+                      y2={key.bevelEdgeLine.y2}
+                      stroke="currentColor"
+                      strokeWidth={Number((key.strokeWidth * 0.65).toFixed(2))}
+                      opacity="0.88"
+                    />
+                    <polygon points={key.bevelCorner} fill="currentColor" opacity="0.78" />
+                  </g>
+                </g>
+              ))}
+            </g>
+          </g>
+        </svg>
+      </button>
+    </>
+  );
+}

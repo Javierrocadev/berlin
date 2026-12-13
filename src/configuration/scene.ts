@@ -3,6 +3,8 @@ import cameras from '../../reconstruction/camera-calibration/camera-config.json'
 
 export type Pose = 'standing' | 'seated';
 export const sensorWidth = cameras.sensor_width_mm;
+export const interactionDistance = 4.0;
+export const benchInteractionDistance = 5.0;
 
 export function toWorld(point: number[]): [number, number, number] {
   if (point.length !== 3 || !point.every(Number.isFinite)) throw new Error('Invalid camera coordinates');

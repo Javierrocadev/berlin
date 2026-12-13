@@ -1,6 +1,21 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import type { Mesh } from 'three';
 import { observeCamera, cameraPose, walkTo } from './navigation';
+
+// Postprocessing can differ by one 8-bit channel value across otherwise identical frames.
+async function imagesMatch(page: Page, first: { toString(encoding: 'base64'): string }, second: { toString(encoding: 'base64'): string }) {
+  return page.evaluate(async ([a, b]) => {
+    const images = await Promise.all([a, b].map(data => new Promise<HTMLImageElement>(resolve => {
+      const image = new Image(); image.onload = () => resolve(image); image.src = `data:image/png;base64,${data}`;
+    })));
+    if (images[0].width !== images[1].width || images[0].height !== images[1].height) return false;
+    const canvas = document.createElement('canvas'); canvas.width = images[0].width; canvas.height = images[0].height;
+    const context = canvas.getContext('2d')!;
+    context.drawImage(images[0], 0, 0); const before = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    context.drawImage(images[1], 0, 0); const after = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    return before.every((value, index) => Math.abs(value - after[index]) <= 1);
+  }, [first.toString('base64'), second.toString('base64')]);
+}
 
 test.beforeEach(async ({ page }) => observeCamera(page));
 
@@ -43,9 +58,10 @@ test('failed decoder loading offers retry rather than a falsely ready view', asy
 
 test('standing exploration moves, looks, stops on blur and resets', async ({ page }) => {
   await page.goto('/');
+  await page.addStyleTag({ content: '.walking-hint, .entrance-title { visibility: hidden; }' });
   await expect(page.getByRole('region', { name: 'Museum reference viewer' })).toHaveAttribute('data-state', 'ready', { timeout: 30000 });
   // These existing navigation checks start from the original reset pose.
-  await page.getByRole('button', { name: 'Reset view' }).click();
+  await page.getByRole('button', { name: 'Reset view' }).focus(); await page.getByRole('button', { name: 'Reset view' }).click();
   const canvas = page.locator('canvas');
   await canvas.focus();
   await page.keyboard.press('Shift');
@@ -67,11 +83,11 @@ test('standing exploration moves, looks, stops on blur and resets', async ({ pag
   const stopped = await canvas.screenshot();
   await page.waitForTimeout(300);
   expect((await canvas.screenshot()).equals(stopped)).toBe(true);
-  await page.getByRole('button', { name: 'Reset view' }).click();
+  await page.getByRole('button', { name: 'Reset view' }).focus(); await page.getByRole('button', { name: 'Reset view' }).click();
   await canvas.focus();
   await page.keyboard.press('Shift');
   expect(await cameraPose(page)).toEqual(initialPose);
-  expect((await canvas.screenshot()).equals(initial)).toBe(true);
+  expect(await imagesMatch(page, initial, await canvas.screenshot())).toBe(true);
   await page.keyboard.press('Escape');
   await expect(canvas).not.toBeFocused();
 });
@@ -80,7 +96,7 @@ test('pointer look can reset to the original standing view', async ({ page }) =>
   await page.goto('/');
   await expect(page.getByRole('region', { name: 'Museum reference viewer' })).toHaveAttribute('data-state', 'ready', { timeout: 30000 });
   // These existing navigation checks start from the original reset pose.
-  await page.getByRole('button', { name: 'Reset view' }).click();
+  await page.getByRole('button', { name: 'Reset view' }).focus(); await page.getByRole('button', { name: 'Reset view' }).click();
   const canvas = page.locator('canvas');
   await canvas.focus();
   await page.keyboard.press('Shift'); // Match keyboard focus-visible state before both captures.
@@ -92,11 +108,11 @@ test('pointer look can reset to the original standing view', async ({ page }) =>
   await page.mouse.move(bounds.x + 350, bounds.y + 250, { steps: 6 });
   await page.mouse.up();
   expect((await canvas.screenshot()).equals(initial)).toBe(false);
-  await page.getByRole('button', { name: 'Reset view' }).click();
+  await page.getByRole('button', { name: 'Reset view' }).focus(); await page.getByRole('button', { name: 'Reset view' }).click();
   await canvas.focus();
   await page.keyboard.press('Shift');
   expect(await cameraPose(page)).toEqual(initialPose);
-  expect((await canvas.screenshot()).equals(initial)).toBe(true);
+  expect(await imagesMatch(page, initial, await canvas.screenshot())).toBe(true);
 });
 
 test('walks through both side doors and returns using the production controls', async ({ page }, testInfo) => {
@@ -104,7 +120,7 @@ test('walks through both side doors and returns using the production controls', 
   await page.goto('/');
   await expect(page.getByRole('region', { name: 'Museum reference viewer' })).toHaveAttribute('data-state', 'ready', { timeout: 30000 });
   // These existing navigation checks start from the original reset pose.
-  await page.getByRole('button', { name: 'Reset view' }).click();
+  await page.getByRole('button', { name: 'Reset view' }).focus(); await page.getByRole('button', { name: 'Reset view' }).click();
   const canvas = page.locator('canvas');
   // Confirm the decoded/exported GLB really has floor under both passage routes.
   const floorCoverage = await page.evaluate(() => {
@@ -140,6 +156,6 @@ test('walks through both side doors and returns using the production controls', 
   await walkTo(page, 3.9, -1.435);
   await canvas.screenshot({ path: testInfo.outputPath('right-vestibule.png') });
   await walkTo(page, 0, -1.435);
-  await page.getByRole('button', { name: 'Reset view' }).click();
+  await page.getByRole('button', { name: 'Reset view' }).focus(); await page.getByRole('button', { name: 'Reset view' }).click();
   await expect.poll(async () => { const p = await cameraPose(page); return [p.x, p.y, p.z]; }).toEqual([.55, 1.55, -2.65]);
 });

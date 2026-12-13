@@ -1,6 +1,6 @@
 import config from '../../reconstruction/configuration/scene-config.json';
-import { referencePose, toWorld } from '../configuration/scene';
-import { insideRoom, standingHeight } from './walking';
+import { benchInteractionDistance, referencePose, toWorld } from '../configuration/scene';
+import { insideMainRoom, standingHeight } from './walking';
 
 export type CameraPose = { position: [number, number, number]; yaw: number; pitch: number };
 export type BenchTrip = { from: CameraPose; to: CameraPose; via: CameraPose['position']; duration: number };
@@ -8,6 +8,11 @@ export type NavigationMode = 'standing' | 'sittingDown' | 'seated' | 'standingUp
 export type NavigationStatus = { mode: NavigationMode; canSit: boolean };
 export type NavigationRequest = { id: number; action: 'sit' | 'stand' | 'reset' | 'contemplate' | 'return'; animate: boolean };
 const seat = config.navigation.seated;
+const bench = config.bench;
+const benchHalfWidth = bench.width_x_m.value / 2;
+const benchFrontY = bench.center_y_m.value + bench.depth_y_m.value / 2;
+const benchBackY = bench.center_y_m.value - bench.depth_y_m.value / 2;
+const benchTopZ = bench.seat_top_z_m.value;
 const approachY = Math.min(...config.navigation.standing.walkable_polygon_xy.map(point => point[1]));
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 const railX = (x: number) => clamp(x, seat.rail_x_min_m, seat.rail_x_max_m);
@@ -17,11 +22,18 @@ const angle = (value: number) => Math.atan2(Math.sin(value), Math.cos(value));
 const yawCenter = seat.yaw_center_deg * Math.PI / 180; // Zero faces browser -Z, into the room.
 const yawLimit = seat.yaw_sweep_deg * Math.PI / 360;
 
+function distanceToBench(position: number[]) {
+  const dx = Math.max(0, Math.abs(position[0]) - benchHalfWidth);
+  const dy = Math.max(0, position[1] - benchTopZ);
+  const y = -position[2];
+  const dz = y > benchFrontY ? y - benchFrontY : y < benchBackY ? benchBackY - y : 0;
+  return Math.hypot(dx, dy, dz);
+}
+
 export const canSit = (position: number[]) => position.every(Number.isFinite)
   && Math.abs(position[1] - standingHeight) < 1e-6
-  && position[0] >= seat.rail_x_min_m && position[0] <= seat.rail_x_max_m
-  && -position[2] >= approachY - 1e-8 && -position[2] <= approachY + .65
-  && insideRoom([position[0], position[2]]);
+  && insideMainRoom([position[0], position[2]])
+  && distanceToBench(position) <= benchInteractionDistance + 1e-8;
 
 export const moveSeated = (position: number[], side: number, dt: number): CameraPose['position'] =>
   seatedPosition(position[0] + clamp(side, -1, 1) * .6 * clamp(dt, 0, .05));

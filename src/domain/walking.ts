@@ -49,6 +49,10 @@ const planes = regions.map(points => {
 export const standingHeight = config.navigation.standing.eye_height_z_m;
 export const clampPitch = (pitch: number) => Math.max(-Math.PI / 2 + .02, Math.min(Math.PI / 2 - .02, pitch));
 
+export function insideMainRoom(point: number[]) {
+  return planes[0].every(([a, b, c]) => a * point[0] + b * point[1] + c >= -epsilon);
+}
+
 export function insideRoom(point: number[]) {
   return planes.some(region => region.every(([a, b, c]) => a * point[0] + b * point[1] + c >= -epsilon));
 }

@@ -1,16 +1,17 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { MathUtils, PerspectiveCamera, Raycaster, Vector2, Vector3 } from 'three';
+import { MathUtils, PerspectiveCamera, Quaternion, Raycaster, Vector2, Vector3 } from 'three';
 import { referencePose, sensorWidth } from '../configuration/scene';
 import { clampPitch, walk } from '../domain/walking';
 import { canSit, createBenchTrip, moveSeated, sampleBenchTrip, turnSeated,
   type BenchTrip, type CameraPose, type NavigationMode, type NavigationRequest, type NavigationStatus } from '../domain/bench';
-import { contemplationView } from '../domain/contemplation';
+import { contemplationView, plaqueView } from '../domain/contemplation';
+import { artworkInteractionDistance, artworkTargetNames, createSurfaceProximity, findTargetObjects, plaqueTargetNames } from '../experience/interactionDistance';
 
 const commands = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyI', 'KeyJ', 'KeyK', 'KeyL']);
-type Props = { request: NavigationRequest; ready: boolean; onNavigation: (state: NavigationStatus) => void; onContemplate: () => void; entrance: 'loading' | 'revealing' | 'travel' | 'done'; onEntranceComplete: () => void };
+type Props = { onPlaqueClick: () => void; onBenchStand: () => void; onBenchClick: () => void; onFirstMove: () => void; focusRoom: RefObject<() => void>; look: RefObject<(dx: number, dy: number) => void>; request: NavigationRequest; ready: boolean; onNavigation: (state: NavigationStatus) => void; onContemplate: () => void; entrance: 'loading' | 'revealing' | 'travel' | 'done'; onEntranceComplete: () => void };
 
-export function RoomCamera({ request, ready, onNavigation, onContemplate, entrance, onEntranceComplete }: Props) {
+export function RoomCamera({ request, ready, onNavigation, onContemplate, onPlaqueClick, onBenchClick, onBenchStand, entrance, onEntranceComplete, onFirstMove, look, focusRoom }: Props) {
   const { camera, gl, size, scene, invalidate } = useThree();
   const previous = useRef<{ position: typeof camera.position; quaternion: typeof camera.quaternion; mode: 'standing' | 'seated' } | null>(null);
   const entranceOrigin = useRef(new Vector3());
@@ -18,12 +19,16 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, entran
   const entranceEnd = useMemo(() => new Vector3(4.1, 1.55, -1.435), []);
   const entranceTarget = useMemo(() => new Vector3(-2.33, 1.84, -2.195), []);
   const keys = useRef(new Set<string>());
+  const hasMoved = useRef(false);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
   const mode = useRef<NavigationMode>('standing');
+  const contemplationTarget = useRef<'artwork' | 'plaque' | null>(null);
   const transition = useRef<{ trip: BenchTrip; elapsed: number; destination: 'standing' | 'seated' } | null>(null);
+  const viewTransition = useRef<{ from: Vector3; to: Vector3; fromRotation: Quaternion; toRotation: Quaternion; fromFov: number; toFov: number; elapsed: number; destination: 'standing' | 'seated' | 'contemplation' } | null>(null);
   const reducedMotion = useRef(true);
   const processed = useRef(-1);
   const published = useRef('');
+  const surfaceProximity = useRef<{ scene: typeof scene; artwork: (position: Vector3) => boolean; plaque: (position: Vector3) => boolean } | null>(null);
 
   const clearInputs = useCallback(() => {
     keys.current.clear();
@@ -44,9 +49,14 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, entran
   const updateProjection = useCallback(() => {
     if (!(camera instanceof PerspectiveCamera)) return;
     camera.aspect = size.width / size.height;
-    const lens = referencePose(mode.current === 'seated' ? 'seated' : 'standing').lens;
-    camera.fov = 2 * Math.atan(sensorWidth / (2 * lens * Math.max(1, camera.aspect))) * 180 / Math.PI;
-    if (mode.current === 'contemplation') camera.fov = contemplationView(camera.aspect).fov;
+    const targetMode = viewTransition.current?.destination ?? mode.current;
+    const lens = referencePose(targetMode === 'seated' ? 'seated' : 'standing').lens;
+    const explorationFov = 2 * Math.atan(sensorWidth / (2 * lens * Math.max(1, camera.aspect))) * 180 / Math.PI;
+    const targetFov = mode.current === 'contemplation' && contemplationTarget.current
+      ? (contemplationTarget.current === 'plaque' ? plaqueView(camera.aspect) : contemplationView(camera.aspect)).fov
+      : explorationFov;
+    if (viewTransition.current) viewTransition.current.toFov = targetFov;
+    else camera.fov = targetFov;
     camera.updateProjectionMatrix();
     invalidate();
   }, [camera, size, invalidate]);
@@ -65,17 +75,36 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, entran
     publish();
   }, [applyPose, clearInputs, updateProjection, publish]);
 
+  const finishViewTransition = useCallback(() => {
+    const trip = viewTransition.current;
+    if (!trip || !(camera instanceof PerspectiveCamera)) return;
+    camera.position.copy(trip.to);
+    camera.quaternion.copy(trip.toRotation);
+    camera.fov = trip.toFov;
+    camera.updateProjectionMatrix();
+    viewTransition.current = null;
+    mode.current = trip.destination;
+    publish();
+    invalidate();
+  }, [camera, invalidate, publish]);
+
+  const travelTo = useCallback((position: Vector3, quaternion: Quaternion, fov: number, destination: 'standing' | 'seated' | 'contemplation') => {
+    if (!(camera instanceof PerspectiveCamera)) return;
+    clearInputs();
+    viewTransition.current = { from: camera.position.clone(), to: position.clone(), fromRotation: camera.quaternion.clone(), toRotation: quaternion.clone(), fromFov: camera.fov, toFov: fov, elapsed: 0, destination };
+    if (reducedMotion.current) finishViewTransition();
+    else invalidate();
+  }, [camera, clearInputs, finishViewTransition, invalidate]);
+
   const returnToExploration = useCallback(() => {
     const saved = previous.current;
-    if (!saved) return;
+    if (!saved || !(camera instanceof PerspectiveCamera)) return;
     previous.current = null;
-    mode.current = saved.mode;
-    clearInputs();
-    camera.position.copy(saved.position);
-    camera.quaternion.copy(saved.quaternion);
-    updateProjection();
-    publish();
-  }, [camera, clearInputs, updateProjection, publish]);
+    contemplationTarget.current = null;
+    const lens = referencePose(saved.mode).lens;
+    const fov = 2 * Math.atan(sensorWidth / (2 * lens * Math.max(1, camera.aspect))) * 180 / Math.PI;
+    travelTo(saved.position, saved.quaternion, fov, saved.mode);
+  }, [camera, travelTo]);
 
   useLayoutEffect(() => {
     camera.layers.enable(1);
@@ -105,11 +134,12 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, entran
       reducedMotion.current = query.matches;
       const current = transition.current;
       if (query.matches && current) settle(current.destination, current.trip.to);
+      if (query.matches && viewTransition.current) finishViewTransition();
     };
     update();
     query.addEventListener('change', update);
     return () => query.removeEventListener('change', update);
-  }, [settle]);
+  }, [settle, finishViewTransition]);
 
   useLayoutEffect(() => {
     if (!ready || processed.current === request.id) return;
@@ -119,9 +149,11 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, entran
       previous.current = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), mode: mode.current };
       clearInputs();
       mode.current = 'contemplation';
-      camera.position.set(...contemplationView(size.width / size.height).position);
-      camera.rotation.set(0, Math.PI / 2, 0, 'YXZ');
-      updateProjection();
+      contemplationTarget.current = 'artwork';
+      const view = contemplationView(size.width / size.height);
+      const target = camera.clone();
+      target.rotation.set(0, Math.PI / 2, 0, 'YXZ');
+      travelTo(new Vector3(...view.position), target.quaternion, view.fov, 'contemplation');
       publish();
       return;
     } else if (request.action === 'return') {
@@ -129,7 +161,9 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, entran
       return;
     } else if (request.action === 'reset') {
       previous.current = null;
+      contemplationTarget.current = null;
       transition.current = null;
+      viewTransition.current = null;
       mode.current = 'standing';
       clearInputs();
       const view = referencePose('standing');
@@ -153,16 +187,25 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, entran
       }
     }
     if (request.id > 0) gl.domElement.focus({ preventScroll: true });
-  }, [request, ready, camera, gl, clearInputs, updateProjection, publish, settle, invalidate, returnToExploration, size]);
+  }, [request, ready, camera, gl, clearInputs, updateProjection, publish, settle, invalidate, returnToExploration, travelTo, size]);
 
   useEffect(() => {
     const canvas = gl.domElement;
+    focusRoom.current = () => canvas.focus({ preventScroll: true });
     canvas.tabIndex = ready ? 0 : -1;
     canvas.setAttribute('aria-describedby', 'navigation-help');
     const turn = (amount: number) => {
       camera.rotation.y = mode.current === 'seated' ? turnSeated(camera.rotation.y, amount) : camera.rotation.y + amount;
     };
+    const lookBy = (dx: number, dy: number) => {
+      if (!ready || mode.current === 'contemplation' || transition.current || viewTransition.current) return;
+      turn(-dx * .003);
+      camera.rotation.x = clampPitch(camera.rotation.x - dy * .003);
+      invalidate();
+    };
+    look.current = lookBy;
     const down = (event: KeyboardEvent) => {
+      if (ready && !transition.current && mode.current === 'seated' && (event.code === 'Escape' || event.code === 'Space') && !event.ctrlKey && !event.metaKey && !event.altKey) { event.preventDefault(); onBenchStand(); return; }
       if (event.code === 'Escape') {
         if (mode.current === 'contemplation') { event.preventDefault(); returnToExploration(); }
         else { clearInputs(); canvas.blur(); }
@@ -185,23 +228,62 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, entran
       if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 4) press.moved = true;
       const pointer = drag.current;
       if (!pointer || pointer.id !== event.pointerId) return;
-      turn(-(event.clientX - pointer.x) * .003);
-      camera.rotation.x = clampPitch(camera.rotation.x - (event.clientY - pointer.y) * .003);
+      lookBy(event.clientX - pointer.x, event.clientY - pointer.y);
       pointer.x = event.clientX; pointer.y = event.clientY;
       invalidate();
     };
     const pointerUp = (event: PointerEvent) => { if (drag.current?.id === event.pointerId) clearInputs(); };
     let press: { x: number; y: number; moved: boolean } | null = null;
     const rememberPress = (event: PointerEvent) => { press = event.button === 0 ? { x: event.clientX, y: event.clientY, moved: false } : null; };
-    const select = (event: MouseEvent) => {
-      const start = press; press = null;
-      if (!ready || transition.current || mode.current === 'contemplation' || !start || start.moved || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4) return;
+    const selectAt = (clientX: number, clientY: number) => {
+      if (!ready || transition.current || mode.current === 'contemplation') return;
       const bounds = canvas.getBoundingClientRect();
       const ray = new Raycaster(); ray.layers.enable(1);
-      ray.setFromCamera(new Vector2((event.clientX - bounds.left) / bounds.width * 2 - 1,
-        -(event.clientY - bounds.top) / bounds.height * 2 + 1), camera);
+      ray.setFromCamera(new Vector2((clientX - bounds.left) / bounds.width * 2 - 1,
+        -(clientY - bounds.top) / bounds.height * 2 + 1), camera);
       const hit = ray.intersectObjects(scene.children, true)[0];
-      if (hit?.object.name.startsWith('DieWelle_Canvas')) onContemplate();
+      if (!hit) return;
+      if (!surfaceProximity.current || surfaceProximity.current.scene !== scene) {
+        const artworkObjects = findTargetObjects(scene, artworkTargetNames);
+        const plaqueObjects = findTargetObjects(scene, plaqueTargetNames);
+        if (artworkObjects.length && plaqueObjects.length) {
+          surfaceProximity.current = {
+            scene,
+            artwork: createSurfaceProximity(artworkObjects),
+            plaque: createSurfaceProximity(plaqueObjects),
+          };
+        }
+      }
+      const artworkInRange = surfaceProximity.current ? surfaceProximity.current.artwork(camera.position) : hit.distance <= artworkInteractionDistance;
+      const plaqueInRange = surfaceProximity.current ? surfaceProximity.current.plaque(camera.position) : hit.distance <= artworkInteractionDistance;
+      const belongsTo = (name: string) => {
+        let object: typeof hit.object | null = hit.object;
+        while (object) { if (object.name.startsWith(name)) return true; object = object.parent; }
+        return false;
+      };
+      if ((belongsTo('DieWelle_Canvas') || belongsTo('DieWelle_Mitered_Acanthus_Frame')) && artworkInRange) onContemplate();
+      else if (belongsTo('DieWelle_Museum_Title_Plaque') && plaqueInRange) {
+        const plaque = scene.getObjectByName('DieWelle_Museum_Title_Plaque');
+        if (plaque && camera instanceof PerspectiveCamera) {
+          previous.current = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), mode: mode.current as 'standing' | 'seated' };
+          clearInputs();
+          mode.current = 'contemplation';
+          contemplationTarget.current = 'plaque';
+          const center = plaque.getWorldPosition(new Vector3());
+          const view = plaqueView(camera.aspect);
+          const target = camera.clone();
+          target.position.copy(center).addScaledVector(new Vector3(...view.normal), view.distance);
+          target.lookAt(center);
+          travelTo(target.position, target.quaternion, view.fov, 'contemplation');
+          publish();
+        }
+      }
+      else if (belongsTo('Furniture_Bench') && mode.current === 'standing' && canSit(camera.position.toArray())) onBenchClick();
+    };
+    const select = (event: MouseEvent) => {
+      const start = press; press = null;
+      if (!start || start.moved || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4) return;
+      selectAt(event.clientX, event.clientY);
     };
     canvas.addEventListener('pointerdown', rememberPress);
     canvas.addEventListener('click', select);
@@ -217,6 +299,8 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, entran
     document.addEventListener('visibilitychange', clearInputs);
     return () => {
       clearInputs();
+      look.current = () => {};
+      focusRoom.current = () => {};
       canvas.removeEventListener('pointerdown', rememberPress);
       canvas.removeEventListener('click', select);
       canvas.removeEventListener('keydown', down);
@@ -230,7 +314,7 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, entran
       window.removeEventListener('blur', clearInputs);
       document.removeEventListener('visibilitychange', clearInputs);
     };
-  }, [ready, camera, gl, scene, invalidate, clearInputs, onContemplate, returnToExploration]);
+  }, [ready, camera, gl, scene, invalidate, clearInputs, onContemplate, onPlaqueClick, onBenchClick, onBenchStand, returnToExploration, travelTo, look, focusRoom, publish]);
 
   useFrame((_, delta) => {
     if (entrance === 'travel') {
@@ -240,7 +324,20 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, entran
       if (entranceElapsed.current >= 1) onEntranceComplete(); else invalidate();
       return;
     }
-    if (!ready || mode.current === 'contemplation') return;
+    if (!ready) return;
+    const view = viewTransition.current;
+    if (view && camera instanceof PerspectiveCamera) {
+      view.elapsed += Math.min(delta, .05);
+      const progress = Math.min(1, view.elapsed / 1);
+      const amount = MathUtils.smootherstep(progress, 0, 1);
+      camera.position.lerpVectors(view.from, view.to, amount);
+      camera.quaternion.slerpQuaternions(view.fromRotation, view.toRotation, amount);
+      camera.fov = MathUtils.lerp(view.fromFov, view.toFov, amount);
+      camera.updateProjectionMatrix();
+      if (progress === 1) finishViewTransition(); else invalidate();
+      return;
+    }
+    if (mode.current === 'contemplation') return;
     const current = transition.current;
     if (current) {
       current.elapsed += Math.min(delta, .05);
@@ -256,9 +353,11 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, entran
     const turn = (held('KeyJ') - held('KeyL')) * dt;
     camera.rotation.y = mode.current === 'seated' ? turnSeated(camera.rotation.y, turn) : camera.rotation.y + turn;
     camera.rotation.x = clampPitch(camera.rotation.x + (held('KeyI') - held('KeyK')) * dt);
+    const previousPosition = camera.position.toArray();
     camera.position.set(...(mode.current === 'seated'
       ? moveSeated(camera.position.toArray(), side, dt)
       : walk(camera.position.toArray(), camera.rotation.y, forward, side, dt)));
+    if (!hasMoved.current && Math.hypot(camera.position.x - previousPosition[0], camera.position.y - previousPosition[1], camera.position.z - previousPosition[2]) > 1e-6) { hasMoved.current = true; onFirstMove(); }
     publish();
     invalidate();
   });
