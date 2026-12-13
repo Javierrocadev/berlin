@@ -5,7 +5,7 @@ import { insideMainRoom, standingHeight } from './walking';
 export type CameraPose = { position: [number, number, number]; yaw: number; pitch: number };
 export type BenchTrip = { from: CameraPose; to: CameraPose; via: CameraPose['position']; duration: number };
 export type NavigationMode = 'standing' | 'sittingDown' | 'seated' | 'standingUp' | 'contemplation';
-export type NavigationStatus = { mode: NavigationMode; canSit: boolean };
+export type NavigationStatus = { mode: NavigationMode; canSit: boolean; plaqueFocused?: boolean };
 export type NavigationRequest = { id: number; action: 'sit' | 'stand' | 'reset' | 'contemplate' | 'return'; animate: boolean };
 const seat = config.navigation.seated;
 const bench = config.bench;

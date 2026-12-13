@@ -185,6 +185,7 @@ describe('external lightmaps', () => {
   });
 });
 import { contemplationView, plaqueView } from '../src/domain/contemplation';
+import { PAUSE_FADE_MS, RESUME_FADE_MS, sampleAudioFade } from '../src/domain/audioFade';
 describe('contemplation framing', () => {
   it('fits the entire frame with margin without entering walls at all aspects', () => {
     for (const aspect of [.25, .6, 1, 2, 4]) {
@@ -211,5 +212,42 @@ describe('contemplation framing', () => {
       expect(halfHeight * aspect).toBeGreaterThan(.175 / 2);
       expect(Math.max((.116 / 2) / halfHeight, (.175 / 2) / (halfHeight * aspect))).toBeCloseTo(1 / 1.44, 6);
     }
+  });
+});
+
+describe('audio fade curve', () => {
+  it('tapers fade-out quadratically from full volume to silence', () => {
+    expect(sampleAudioFade(1, 0, 0, PAUSE_FADE_MS)).toBe(1);
+    expect(sampleAudioFade(1, 0, PAUSE_FADE_MS / 2, PAUSE_FADE_MS)).toBeCloseTo(.25, 6);
+    expect(sampleAudioFade(1, 0, PAUSE_FADE_MS, PAUSE_FADE_MS)).toBe(0);
+
+    let previous = sampleAudioFade(1, 0, 0, PAUSE_FADE_MS);
+    for (let step = 1; step <= 10; step++) {
+      const current = sampleAudioFade(1, 0, PAUSE_FADE_MS * step / 10, PAUSE_FADE_MS);
+      expect(current).toBeLessThan(previous);
+      previous = current;
+    }
+  });
+
+  it('ramps mid-fade resume monotonically up to full volume', () => {
+    expect(sampleAudioFade(.3, 1, 0, RESUME_FADE_MS)).toBeCloseTo(.3, 6);
+    expect(sampleAudioFade(.3, 1, RESUME_FADE_MS, RESUME_FADE_MS)).toBe(1);
+
+    let previous = sampleAudioFade(.3, 1, 0, RESUME_FADE_MS);
+    for (let step = 1; step <= 10; step++) {
+      const current = sampleAudioFade(.3, 1, RESUME_FADE_MS * step / 10, RESUME_FADE_MS);
+      expect(current).toBeGreaterThan(previous);
+      previous = current;
+    }
+  });
+
+  it('clamps out-of-range inputs and degenerate durations safely', () => {
+    expect(sampleAudioFade(1, 0, -50, PAUSE_FADE_MS)).toBe(1);
+    expect(sampleAudioFade(1, 0, PAUSE_FADE_MS + 100, PAUSE_FADE_MS)).toBe(0);
+    expect(sampleAudioFade(1, 0, 100, 0)).toBe(0);
+    expect(sampleAudioFade(1.5, -0.5, -10, PAUSE_FADE_MS)).toBe(1);
+    expect(sampleAudioFade(1.5, -0.5, PAUSE_FADE_MS + 10, PAUSE_FADE_MS)).toBe(0);
+    expect(sampleAudioFade(-0.5, 1.5, PAUSE_FADE_MS / 2, PAUSE_FADE_MS)).toBeLessThanOrEqual(1);
+    expect(sampleAudioFade(-0.5, 1.5, PAUSE_FADE_MS / 2, PAUSE_FADE_MS)).toBeGreaterThanOrEqual(0);
   });
 });

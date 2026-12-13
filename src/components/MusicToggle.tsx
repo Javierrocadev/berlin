@@ -1,27 +1,96 @@
 import { Fragment, useEffect, useId, useRef, useState, type CSSProperties } from 'react';
+import { PAUSE_FADE_MS, RESUME_FADE_MS, sampleAudioFade } from '../domain/audioFade';
 import { pianoGeometry } from './pianoGeometry';
 
 type Props = { src: string };
+type ActiveFade = { direction: 'in' | 'out'; rafId: number | null; timeoutId: number | null };
 
 /** Floating top-right music control rendered as a single-SVG light-ink piano. */
 export function MusicToggle({ src }: Props) {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const fadeRef = useRef<ActiveFade | null>(null);
   const [playing, setPlaying] = useState(false);
   const id = useId().replace(/:/g, '');
 
+  const cancelFade = () => {
+    const active = fadeRef.current;
+    if (!active) return;
+    if (active.rafId !== null) cancelAnimationFrame(active.rafId);
+    if (active.timeoutId !== null) window.clearTimeout(active.timeoutId);
+    fadeRef.current = null;
+  };
+
+  const startFade = (
+    audio: HTMLAudioElement,
+    direction: 'in' | 'out',
+    targetVolume: number,
+    durationMs: number,
+    onComplete?: () => void,
+  ) => {
+    cancelFade();
+    const startVolume = audio.volume;
+    if (durationMs <= 0 || Math.abs(startVolume - targetVolume) < 1e-4) {
+      audio.volume = targetVolume;
+      onComplete?.();
+      return;
+    }
+
+    const startedAt = performance.now();
+    const state: ActiveFade = { direction, rafId: null, timeoutId: null };
+    fadeRef.current = state;
+
+    const finish = () => {
+      if (fadeRef.current !== state) return;
+      cancelFade();
+      audio.volume = targetVolume;
+      onComplete?.();
+    };
+
+    const step = () => {
+      if (fadeRef.current !== state) return;
+      // Measure elapsed time on the same performance.now() clock used for startedAt.
+      const elapsed = performance.now() - startedAt;
+      const nextVolume = sampleAudioFade(startVolume, targetVolume, elapsed, durationMs);
+      audio.volume = nextVolume;
+      if (elapsed >= durationMs || nextVolume === targetVolume) {
+        finish();
+        return;
+      }
+      state.rafId = requestAnimationFrame(step);
+    };
+
+    state.rafId = requestAnimationFrame(step);
+    state.timeoutId = window.setTimeout(finish, durationMs + 50);
+  };
+
   useEffect(() => () => {
+    cancelFade();
     audioRef.current?.pause();
-  }, []);
+  }, [src]);
 
   const toggle = () => {
     const audio = audioRef.current;
     if (!audio) return;
-    if (audio.paused) {
-      void audio.play().catch(() => {
-        setPlaying(false);
-      });
+    const isFadingOut = fadeRef.current?.direction === 'out';
+    if (audio.paused || isFadingOut) {
+      cancelFade();
+      if (audio.paused) {
+        audio.volume = 1;
+        void audio.play().catch(() => {
+          cancelFade();
+          if (audio.paused) setPlaying(false);
+        });
+      } else {
+        setPlaying(true);
+        const duration = Math.round(RESUME_FADE_MS * (1 - audio.volume));
+        startFade(audio, 'in', 1, duration);
+      }
     } else {
-      audio.pause();
+      setPlaying(false);
+      const duration = Math.round(PAUSE_FADE_MS * audio.volume);
+      startFade(audio, 'out', 0, duration, () => {
+        audio.pause();
+      });
     }
   };
 
@@ -32,9 +101,22 @@ export function MusicToggle({ src }: Props) {
         src={src}
         loop
         preload="none"
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)}
+        onPlay={() => {
+          if (fadeRef.current?.direction !== 'out') {
+            if (fadeRef.current === null && audioRef.current && audioRef.current.volume === 0) {
+              audioRef.current.volume = 1;
+            }
+            setPlaying(true);
+          }
+        }}
+        onPause={() => {
+          cancelFade();
+          setPlaying(false);
+        }}
+        onEnded={() => {
+          cancelFade();
+          setPlaying(false);
+        }}
       />
       <button
         type="button"

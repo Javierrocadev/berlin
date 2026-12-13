@@ -63,7 +63,8 @@ test('lazy-loads music on play, renders single-SVG circular piano top-right, res
   await pauseButton.click();
   await expect(playButton).toBeVisible();
   await expect(playButton).toHaveAttribute('data-playing', 'false');
-  expect(await page.locator('audio').evaluate((el: HTMLAudioElement) => el.paused)).toBe(true);
+  await expect.poll(() => page.locator('audio').evaluate((el: HTMLAudioElement) => el.paused)).toBe(true);
+  expect(await page.locator('audio').evaluate((el: HTMLAudioElement) => el.volume)).toBe(0);
 
   expect(errors).toEqual([]);
 });
@@ -97,5 +98,75 @@ test('animates CSS piano keys only while playing and ignores Space on canvas', a
   await pauseButton.click();
   await expect(playButton).toHaveAttribute('data-playing', 'false');
   expect(await playButton.locator('.piano-black-key-0').evaluate(el => getComputedStyle(el).animationName)).toBe('none');
-  expect(await page.locator('audio').evaluate((el: HTMLAudioElement) => el.paused)).toBe(true);
+  await expect.poll(() => page.locator('audio').evaluate((el: HTMLAudioElement) => el.paused)).toBe(true);
+});
+
+test('fades out volume smoothly before pausing, restores volume on replay, and cancels fade on mid-fade resume', async ({ page }) => {
+  type AudioProbe = {
+    volumeChanges: Array<{ volume: number; paused: boolean }>;
+    pauseVolumes: number[];
+  };
+
+  await page.goto('/');
+
+  const region = page.getByRole('region', { name: 'Museum reference viewer' });
+  await expect(region).toHaveAttribute('data-state', 'ready', { timeout: 30000 });
+
+  const playButton = page.getByRole('button', { name: 'Play music' });
+  const pauseButton = page.getByRole('button', { name: 'Pause music' });
+
+  await playButton.click();
+  await expect(pauseButton).toBeVisible();
+  await expect(pauseButton).toHaveAttribute('data-playing', 'true');
+  expect(await page.locator('audio').evaluate((el: HTMLAudioElement) => ({ paused: el.paused, volume: el.volume }))).toEqual({
+    paused: false,
+    volume: 1,
+  });
+
+  await page.locator('audio').evaluate((el: HTMLAudioElement) => {
+    const probe: AudioProbe = { volumeChanges: [], pauseVolumes: [] };
+    (window as unknown as { __audioProbe?: AudioProbe }).__audioProbe = probe;
+    el.addEventListener('volumechange', () => {
+      probe.volumeChanges.push({ volume: el.volume, paused: el.paused });
+    });
+    el.addEventListener('pause', () => {
+      probe.pauseVolumes.push(el.volume);
+    });
+  });
+
+  await pauseButton.click();
+  await expect(playButton).toHaveAttribute('data-playing', 'false');
+  await expect.poll(() => page.locator('audio').evaluate((el: HTMLAudioElement) => el.paused)).toBe(true);
+
+  const probe = await page.evaluate(() => (window as unknown as { __audioProbe?: AudioProbe }).__audioProbe!);
+  const intermediate = probe.volumeChanges.filter(entry => !entry.paused && entry.volume > 0 && entry.volume < 1);
+  expect(intermediate.length).toBeGreaterThanOrEqual(2);
+  for (let i = 1; i < intermediate.length; i++) {
+    expect(intermediate[i].volume).toBeLessThan(intermediate[i - 1].volume);
+  }
+  expect(probe.pauseVolumes.at(-1)).toBe(0);
+
+  await playButton.click();
+  await expect(pauseButton).toBeVisible();
+  expect(await page.locator('audio').evaluate((el: HTMLAudioElement) => ({ paused: el.paused, volume: el.volume }))).toEqual({
+    paused: false,
+    volume: 1,
+  });
+
+  await pauseButton.click();
+  await expect
+    .poll(() => page.locator('audio').evaluate((el: HTMLAudioElement) => el.volume), { intervals: [30, 50, 50], timeout: 2000 })
+    .toBeLessThan(0.95);
+  expect(await page.locator('audio').evaluate((el: HTMLAudioElement) => el.paused)).toBe(false);
+
+  await playButton.click();
+  await expect(pauseButton).toBeVisible();
+  await expect(pauseButton).toHaveAttribute('data-playing', 'true');
+  await expect.poll(() => page.locator('audio').evaluate((el: HTMLAudioElement) => el.volume)).toBe(1);
+
+  await page.waitForTimeout(1000);
+  expect(await page.locator('audio').evaluate((el: HTMLAudioElement) => ({ paused: el.paused, volume: el.volume }))).toEqual({
+    paused: false,
+    volume: 1,
+  });
 });

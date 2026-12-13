@@ -7,6 +7,7 @@ import { MusicToggle } from './components/MusicToggle';
 
 const Viewer = lazy(() => import('./experience/Viewer'));
 const musicSrc = `${import.meta.env.BASE_URL}music/${encodeURIComponent('Clair_de_lune_(Claude_Debussy)_Suite_bergamasque.ogg')}`;
+const museumCatalogueUrl = 'https://search.smb.museum/en/object/obj-965168';
 
 function FailureMessage() {
   return <div className="notice" role="alert">
@@ -94,6 +95,36 @@ function App() {
             <Viewer request={request} ready={status === 'ready'} onNavigation={setNavigation} onReady={onReady} onError={onError} onContemplate={enterContemplation} onPlaqueClick={openInformation} onBenchClick={onBenchClick} onBenchStand={onBenchStand} navigation={navigation} entrance={entrance} onEntranceComplete={finishEntrance} onFirstMove={onFirstMove} look={look} focusRoom={focusRoom} />
           </Suspense>
         </ViewerBoundary>}
+        {status === 'ready' && navigation.plaqueFocused && (
+          <div className="plaque-overlay">
+            <a
+              className="plaque-link"
+              lang="es"
+              href={museumCatalogueUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span>Ver en el catálogo del museo</span>
+              <svg
+                className="plaque-link-icon"
+                viewBox="0 0 16 16"
+                width="16"
+                height="16"
+                fill="none"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path
+                  d="M4.5 11.5L11.5 4.5M6 4.5H11.5V10"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </a>
+          </div>
+        )}
       </div>
       {status !== 'error' && (entrance === 'travel' || entrance === 'done') && showEntranceTitle && <div className="entrance-title"><h2>The Wave</h2><p>Alte Nationalgalerie ? Berlin</p></div>}
       {status === 'ready' && !contemplating && !transitioning && <LookSphere onLook={(dx, dy) => look.current(dx, dy)} onPointerStart={() => focusRoom.current()} disabled={false} />}
@@ -129,7 +160,7 @@ function App() {
       <p>Gustave Courbet · 1869/1870 · Alte Nationalgalerie, Berlin. Inventory A I 967.</p>
       <p className="caption">The reconstructed plaque reads 1870; the museum catalogue dates this work to 1869/1870, which we use here.</p>
       <p>A breaking wave beneath a heavy sky. This experimental reconstruction places the work inside its architectural setting, with terracotta walls, a patterned stone floor and a vaulted ceiling.</p>
-      <p className="caption"><a href="https://search.smb.museum/en/object/obj-965168">Museum catalogue and official reproduction</a>. Reproduction: Staatliche Museen zu Berlin, Alte Nationalgalerie / Jörg P. Anders (Public Domain Mark 1.0).</p>
+      <p className="caption"><a href={museumCatalogueUrl}>Museum catalogue and official reproduction</a>. Reproduction: Staatliche Museen zu Berlin, Alte Nationalgalerie / Jörg P. Anders (Public Domain Mark 1.0).</p>
       <p className="caption">Independent educational reconstruction, not an official museum website. Architectural dimensions include estimates.</p>
     </section>
   </main>;

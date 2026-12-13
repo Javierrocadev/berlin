@@ -38,8 +38,9 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, onPlaq
   }, [gl]);
 
   const publish = useCallback(() => {
-    const state = { mode: mode.current, canSit: mode.current === 'standing' && canSit(camera.position.toArray()) };
-    const signature = state.mode + ':' + state.canSit;
+    const plaqueFocused = mode.current === 'contemplation' && contemplationTarget.current === 'plaque' && !viewTransition.current;
+    const state = { mode: mode.current, canSit: mode.current === 'standing' && canSit(camera.position.toArray()), plaqueFocused };
+    const signature = `${state.mode}:${state.canSit}:${state.plaqueFocused}`;
     if (signature === published.current) return;
     published.current = signature;
     gl.domElement.setAttribute('aria-label', state.mode === 'seated' ? 'Explore from the museum bench' : 'Explore the museum room');
@@ -104,7 +105,8 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, onPlaq
     const lens = referencePose(saved.mode).lens;
     const fov = 2 * Math.atan(sensorWidth / (2 * lens * Math.max(1, camera.aspect))) * 180 / Math.PI;
     travelTo(saved.position, saved.quaternion, fov, saved.mode);
-  }, [camera, travelTo]);
+    publish();
+  }, [camera, travelTo, publish]);
 
   useLayoutEffect(() => {
     camera.layers.enable(1);

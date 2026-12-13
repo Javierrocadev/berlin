@@ -120,3 +120,51 @@ a { text-underline-offset: .2em; }
   .music-toggle[data-playing="true"] .piano-key,
   .music-toggle[data-playing="true"] .piano-cavity { animation: none; }
 }
+.plaque-overlay {
+  position: absolute; inset: 0; z-index: 3; margin: auto;
+  width: min(69.4444cqw, calc(69.4444cqh * 175 / 116));
+  height: min(69.4444cqh, calc(69.4444cqw * 116 / 175));
+  container-type: inline-size; pointer-events: none;
+}
+.plaque-link {
+  position: absolute; left: 9%; bottom: 10%; pointer-events: auto;
+  display: inline-flex; align-items: center; gap: .5em;
+  max-width: 82%; padding: .58em 1em .58em 1.1em;
+  border: 1px solid rgba(236, 229, 217, .36); border-radius: 4px;
+  background: rgba(25, 22, 19, .62);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 250, 241, .14);
+  color: #f5efe3; font-family: system-ui, -apple-system, sans-serif;
+  font-size: clamp(.6875rem, 1.85cqi, 1.05rem); font-weight: 500;
+  letter-spacing: .015em; line-height: 1.2; white-space: nowrap;
+  text-decoration: none;
+  transition: color .18s ease, border-color .18s ease, background-color .18s ease,
+    box-shadow .18s ease, transform .18s ease;
+}
+.plaque-link-icon {
+  flex: none; width: .95em; height: .95em; color: rgba(232, 198, 129, .9);
+  transition: transform .18s ease, color .18s ease;
+}
+.plaque-link:focus-visible { outline: 3px solid #e8c681; outline-offset: 3px; }
+.plaque-link:active {
+  transform: translateY(0);
+  background: rgba(18, 16, 14, .88);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .34);
+}
+@media (hover: hover) {
+  .plaque-link:hover {
+    color: #e8c681; border-color: rgba(232, 198, 129, .85);
+    background: rgba(25, 22, 19, .82);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .38), 0 0 0 1px rgba(232, 198, 129, .2),
+      inset 0 1px 0 rgba(232, 198, 129, .24);
+    transform: translateY(-1px);
+  }
+  .plaque-link:hover .plaque-link-icon { color: #e8c681; transform: translate(2px, -2px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plaque-overlay { animation: title-appear .25s ease-out both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plaque-link, .plaque-link-icon { transition: none; }
+  .plaque-link:hover, .plaque-link:active, .plaque-link:hover .plaque-link-icon { transform: none; }
+}

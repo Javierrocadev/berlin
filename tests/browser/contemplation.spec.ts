@@ -142,6 +142,8 @@ test('clicking the highlighted plaque centers the model', async ({ page }) => {
     return { x: point.x, y: point.y };
   });
   await expect(page.locator('canvas')).toHaveAttribute('data-plaque-highlight', 'true');
+  const link = page.getByRole('link', { name: 'Ver en el catálogo del museo' });
+  await expect(link).not.toBeVisible();
   const standingFov = await page.evaluate(() => window.__museumProbe!.camera.fov);
   const b = (await page.locator('canvas').boundingBox())!;
   await page.mouse.click(b.x + (point.x + 1) * b.width / 2, b.y + (1 - point.y) * b.height / 2);
@@ -162,6 +164,11 @@ test('clicking the highlighted plaque centers the model', async ({ page }) => {
   expect(facing[2]).toBeCloseTo(0, 2);
   expect(await page.evaluate(() => window.__museumProbe!.camera.fov)).toBeLessThan(standingFov);
   await expect(page.getByRole('dialog', { name: 'Artwork information' })).not.toBeVisible();
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute('lang', 'es');
+  await expect(link).toHaveAttribute('href', 'https://search.smb.museum/en/object/obj-965168');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   for (const [width, height] of [[1440, 1000], [400, 900]]) {
     await page.setViewportSize({ width, height });
     await expect.poll(() => page.evaluate(() => {
@@ -186,9 +193,40 @@ test('clicking the highlighted plaque centers the model', async ({ page }) => {
         && maxZ < 1
         && Math.max(maxX - minX, maxY - minY) / 2 > .60;
     })).toBe(true);
+    const canvasBox = (await page.locator('canvas').boundingBox())!;
+    const ndc = await page.evaluate(() => {
+      const { scene, camera } = window.__museumProbe!;
+      const plaque = scene.getObjectByName('DieWelle_Museum_Title_Plaque')!;
+      const vertex = camera.position.clone();
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      plaque.traverse(child => {
+        if (!('isMesh' in child) || !(child as Mesh).isMesh || child.name === 'interaction-outline') return;
+        const mesh = child as Mesh;
+        const pos = mesh.geometry.getAttribute('position');
+        for (let i = 0; i < pos.count; i++) {
+          vertex.set(pos.getX(i), pos.getY(i), pos.getZ(i));
+          mesh.localToWorld(vertex).project(camera);
+          minX = Math.min(minX, vertex.x); maxX = Math.max(maxX, vertex.x);
+          minY = Math.min(minY, vertex.y); maxY = Math.max(maxY, vertex.y);
+        }
+      });
+      return { minX, maxX, minY, maxY };
+    });
+    const plaqueRect = {
+      left: canvasBox.x + (ndc.minX + 1) * canvasBox.width / 2,
+      right: canvasBox.x + (ndc.maxX + 1) * canvasBox.width / 2,
+      top: canvasBox.y + (1 - ndc.maxY) * canvasBox.height / 2,
+      bottom: canvasBox.y + (1 - ndc.minY) * canvasBox.height / 2,
+    };
+    const linkBox = (await link.boundingBox())!;
+    expect(linkBox.x).toBeGreaterThanOrEqual(plaqueRect.left - 1);
+    expect(linkBox.x + linkBox.width).toBeLessThanOrEqual(plaqueRect.right + 1);
+    expect(linkBox.y + linkBox.height).toBeLessThanOrEqual(plaqueRect.bottom + 1);
+    expect(linkBox.y).toBeGreaterThanOrEqual(plaqueRect.top + (plaqueRect.bottom - plaqueRect.top) * .65);
   }
   await page.keyboard.press('Escape');
   await expect(region(page)).toHaveAttribute('data-navigation', 'standing');
+  await expect(link).not.toBeVisible();
   expect(await page.evaluate(() => window.__museumProbe!.camera.fov)).toBeCloseTo(2 * Math.atan(36 / (2 * 28)) * 180 / Math.PI, 4);
 });
 
@@ -212,9 +250,11 @@ test('artwork, plaque and bench share 4 m highlight and click detection from res
     point.project(camera);
     return { x: point.x, y: point.y };
   }, [name, offset] as const);
+  const link = page.getByRole('link', { name: 'Ver en el catálogo del museo' });
   const painting = await project('DieWelle_Canvas', [.075, 0, 0]);
   await page.mouse.click(bounds.x + (painting.x + 1) * bounds.width / 2, bounds.y + (1 - painting.y) * bounds.height / 2);
   await expect(region(page)).toHaveAttribute('data-navigation', 'contemplation');
+  await expect(link).not.toBeVisible();
   await page.keyboard.press('Escape');
   await expect(region(page)).toHaveAttribute('data-navigation', 'standing');
   const plaque = await project('DieWelle_Museum_Title_Plaque');
@@ -226,8 +266,10 @@ test('artwork, plaque and bench share 4 m highlight and click detection from res
     const center = target.getWorldPosition(camera.position.clone()).project(camera);
     return Math.hypot(center.x, center.y);
   })).toBeLessThan(.02);
+  await expect(link).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(region(page)).toHaveAttribute('data-navigation', 'standing');
+  await expect(link).not.toBeVisible();
 });
 
 test('distant artwork and plaque cannot be selected', async ({ page }) => {
