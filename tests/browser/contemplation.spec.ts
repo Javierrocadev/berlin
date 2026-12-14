@@ -171,8 +171,10 @@ test('clicking the highlighted plaque centers the model', async ({ page }) => {
   await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
   for (const [width, height] of [[1440, 1000], [400, 900]]) {
     await page.setViewportSize({ width, height });
-    await expect.poll(() => page.evaluate(() => {
+    await expect.poll(() => page.evaluate(([w, h]) => {
+      const rect = document.querySelector('canvas')?.getBoundingClientRect();
       const { scene, camera } = window.__museumProbe!;
+      if (!rect || Math.abs(rect.width - w) > 1 || Math.abs(rect.height - h) > 1 || Math.abs(camera.aspect - w / h) > .01) return false;
       const plaque = scene.getObjectByName('DieWelle_Museum_Title_Plaque')!;
       const vertex = camera.position.clone();
       let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity, maxZ = -Infinity;
@@ -192,7 +194,7 @@ test('clicking the highlighted plaque centers the model', async ({ page }) => {
         && Math.max(Math.abs(minY), Math.abs(maxY)) < .85
         && maxZ < 1
         && Math.max(maxX - minX, maxY - minY) / 2 > .60;
-    })).toBe(true);
+    }, [width, height] as const)).toBe(true);
     const canvasBox = (await page.locator('canvas').boundingBox())!;
     const ndc = await page.evaluate(() => {
       const { scene, camera } = window.__museumProbe!;
@@ -223,6 +225,7 @@ test('clicking the highlighted plaque centers the model', async ({ page }) => {
     expect(linkBox.x + linkBox.width).toBeLessThanOrEqual(plaqueRect.right + 1);
     expect(linkBox.y + linkBox.height).toBeLessThanOrEqual(plaqueRect.bottom + 1);
     expect(linkBox.y).toBeGreaterThanOrEqual(plaqueRect.top + (plaqueRect.bottom - plaqueRect.top) * .65);
+    expect(await link.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
   }
   await page.keyboard.press('Escape');
   await expect(region(page)).toHaveAttribute('data-navigation', 'standing');

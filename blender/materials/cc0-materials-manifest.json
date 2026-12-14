@@ -1,0 +1,161 @@
+{
+  "generator": "prepare_cc0_materials.py",
+  "license": "CC0-1.0",
+  "normal_convention": "OpenGL +Y",
+  "resolution": [
+    1024,
+    1024
+  ],
+  "materials": [
+    {
+      "material_stem": "terracotta_plaster",
+      "directory": "blender/materials",
+      "source_asset": "PaintedPlaster017",
+      "provider": "ambientCG",
+      "license": "CC0-1.0",
+      "source_url": "https://ambientcg.com/get?file=PaintedPlaster017_1K-PNG.zip",
+      "files": [
+        "blender/materials/terracotta_plaster_albedo.png",
+        "blender/materials/terracotta_plaster_height.png",
+        "blender/materials/terracotta_plaster_normal.png",
+        "blender/materials/terracotta_plaster_roughness.png"
+      ]
+    },
+    {
+      "material_stem": "marble_red",
+      "directory": "blender/materials",
+      "source_asset": "Marble014",
+      "provider": "ambientCG",
+      "license": "CC0-1.0",
+      "source_url": "https://ambientcg.com/get?file=Marble014_1K-PNG.zip",
+      "files": [
+        "blender/materials/marble_red_albedo.png",
+        "blender/materials/marble_red_height.png",
+        "blender/materials/marble_red_normal.png",
+        "blender/materials/marble_red_roughness.png"
+      ]
+    },
+    {
+      "material_stem": "marble_dark",
+      "directory": "blender/materials",
+      "source_asset": "Marble006",
+      "provider": "ambientCG",
+      "license": "CC0-1.0",
+      "source_url": "https://ambientcg.com/get?file=Marble006_1K-PNG.zip",
+      "files": [
+        "blender/materials/marble_dark_albedo.png",
+        "blender/materials/marble_dark_height.png",
+        "blender/materials/marble_dark_normal.png",
+        "blender/materials/marble_dark_roughness.png"
+      ]
+    },
+    {
+      "material_stem": "marble_cream",
+      "directory": "blender/materials",
+      "source_asset": "Marble020",
+      "provider": "ambientCG",
+      "license": "CC0-1.0",
+      "source_url": "https://ambientcg.com/get?file=Marble020_1K-PNG.zip",
+      "files": [
+        "blender/materials/marble_cream_albedo.png",
+        "blender/materials/marble_cream_height.png",
+        "blender/materials/marble_cream_normal.png",
+        "blender/materials/marble_cream_roughness.png"
+      ]
+    },
+    {
+      "material_stem": "walnut",
+      "directory": "blender/materials",
+      "source_asset": "american_walnut_veneer",
+      "provider": "Poly Haven",
+      "license": "CC0-1.0",
+      "source_url": "https://polyhaven.com/a/american_walnut_veneer",
+      "files": [
+        "blender/materials/walnut_albedo.png",
+        "blender/materials/walnut_height.png",
+        "blender/materials/walnut_normal.png",
+        "blender/materials/walnut_roughness.png"
+      ]
+    },
+    {
+      "material_stem": "dado_green",
+      "directory": "blender/materials/extra",
+      "source_asset": "PaintedPlaster017",
+      "provider": "ambientCG",
+      "license": "CC0-1.0",
+      "source_url": "https://ambientcg.com/get?file=PaintedPlaster017_1K-PNG.zip",
+      "files": [
+        "blender/materials/extra/dado_green_albedo.png",
+        "blender/materials/extra/dado_green_normal.png",
+        "blender/materials/extra/dado_green_roughness.png"
+      ]
+    },
+    {
+      "material_stem": "vestibule_teal",
+      "directory": "blender/materials/extra",
+      "source_asset": "PaintedPlaster017",
+      "provider": "ambientCG",
+      "license": "CC0-1.0",
+      "source_url": "https://ambientcg.com/get?file=PaintedPlaster017_1K-PNG.zip",
+      "files": [
+        "blender/materials/extra/vestibule_teal_albedo.png",
+        "blender/materials/extra/vestibule_teal_normal.png",
+        "blender/materials/extra/vestibule_teal_roughness.png"
+      ]
+    },
+    {
+      "material_stem": "white_plaster",
+      "directory": "blender/materials/extra",
+      "source_asset": "Plaster001",
+      "provider": "ambientCG",
+      "license": "CC0-1.0",
+      "source_url": "https://ambientcg.com/get?file=Plaster001_1K-PNG.zip",
+      "files": [
+        "blender/materials/extra/white_plaster_albedo.png",
+        "blender/materials/extra/white_plaster_normal.png",
+        "blender/materials/extra/white_plaster_roughness.png"
+      ]
+    },
+    {
+      "material_stem": "bench_cream",
+      "directory": "blender/materials/extra",
+      "source_asset": "Plaster001",
+      "provider": "ambientCG",
+      "license": "CC0-1.0",
+      "source_url": "https://ambientcg.com/get?file=Plaster001_1K-PNG.zip",
+      "files": [
+        "blender/materials/extra/bench_cream_albedo.png",
+        "blender/materials/extra/bench_cream_normal.png",
+        "blender/materials/extra/bench_cream_roughness.png"
+      ]
+    },
+    {
+      "material_stem": "gold_patina",
+      "directory": "blender/materials/extra",
+      "source_asset": "Metal048A",
+      "provider": "ambientCG",
+      "license": "CC0-1.0",
+      "source_url": "https://ambientcg.com/get?file=Metal048A_1K-PNG.zip",
+      "files": [
+        "blender/materials/extra/gold_patina_albedo.png",
+        "blender/materials/extra/gold_patina_normal.png",
+        "blender/materials/extra/gold_patina_roughness.png",
+        "blender/materials/extra/gold_patina_metallic.png"
+      ]
+    },
+    {
+      "material_stem": "dark_bronze",
+      "directory": "blender/materials/extra",
+      "source_asset": "Metal063",
+      "provider": "ambientCG",
+      "license": "CC0-1.0",
+      "source_url": "https://ambientcg.com/get?file=Metal063_1K-PNG.zip",
+      "files": [
+        "blender/materials/extra/dark_bronze_albedo.png",
+        "blender/materials/extra/dark_bronze_normal.png",
+        "blender/materials/extra/dark_bronze_roughness.png",
+        "blender/materials/extra/dark_bronze_metallic.png"
+      ]
+    }
+  ]
+}

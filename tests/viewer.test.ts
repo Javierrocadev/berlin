@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Mesh, MeshStandardMaterial, PlaneGeometry, Scene, Texture } from 'three';
 import { toWorld, referencePose } from '../src/configuration/scene';
-import { bindLightmaps } from '../src/experience/lightmaps';
+import { bindLightmaps, applyLightmapScale, applyWindowBlindsLighting } from '../src/experience/lightmaps';
+import { museumLighting } from '../src/domain/lighting';
 import { walk, insideRoom, standingHeight, clampPitch } from '../src/domain/walking';
 import { canSit, moveSeated, turnSeated, createBenchTrip, sampleBenchTrip } from '../src/domain/bench';
 
@@ -178,10 +179,60 @@ describe('external lightmaps', () => {
     expect(texture.channel).toBe(1);
     expect(texture.flipY).toBe(false);
     expect(material.lightMapIntensity).toBe(4);
+    expect(material.userData.baseLightMapIntensity).toBe(4);
+    expect(material.customProgramCacheKey()).toBe('baked-lightmap-no-ibl-diffuse');
+    const mockShader = { fragmentShader: '#include <lights_fragment_end>' };
+    material.onBeforeCompile(mockShader as never, {} as never);
+    expect(mockShader.fragmentShader).toContain('iblIrradiance *= material.metalness;');
+  });
+  it('rescales baked lightmaps and updates window blind emissive properties', () => {
+    const { scene, material } = fixture();
+    bindLightmaps(scene, atlases, [new Texture()]);
+    const blindMaterial = new MeshStandardMaterial();
+    blindMaterial.name = 'P3_blind_backlit';
+    const blinds = new Mesh(new PlaneGeometry(), blindMaterial);
+    blinds.name = 'Arch_Window_Blinds';
+    scene.add(blinds);
+
+    applyLightmapScale(scene, 0.78);
+    expect(material.lightMapIntensity).toBeCloseTo(4 * 0.78, 6);
+    applyLightmapScale(scene, 0.92);
+    expect(material.lightMapIntensity).toBeCloseTo(4 * 0.92, 6);
+
+    applyWindowBlindsLighting(scene, '#a6bac4', 0.85);
+    expect(blindMaterial.emissive.getHexString()).toBe('a6bac4');
+    expect(blindMaterial.emissiveIntensity).toBeCloseTo(0.85, 6);
   });
   it('fails clearly when a required UV set or material is absent', () => {
     expect(() => bindLightmaps(fixture(false).scene, atlases, [new Texture()])).toThrow(/uv1/);
     expect(() => bindLightmaps(new Scene(), atlases, [new Texture()])).toThrow(/wall/);
+  });
+  it('applies clamped anisotropy across lightmaps and PBR maps including unbaked meshes', () => {
+    const { scene, material } = fixture();
+    const map = new Texture();
+    const normalMap = new Texture();
+    const roughnessMap = new Texture();
+    const aoMap = new Texture();
+    material.map = map;
+    material.normalMap = normalMap;
+    material.roughnessMap = roughnessMap;
+    material.aoMap = aoMap;
+
+    const unbakedMaterial = new MeshStandardMaterial();
+    unbakedMaterial.name = 'excluded_artwork';
+    const unbakedMap = new Texture();
+    unbakedMaterial.map = unbakedMap;
+    scene.add(new Mesh(new PlaneGeometry(), unbakedMaterial));
+
+    const lightmap = new Texture();
+    bindLightmaps(scene, atlases, [lightmap], 8);
+    expect([lightmap, map, normalMap, roughnessMap, aoMap, unbakedMap].map(t => t.anisotropy)).toEqual([8, 8, 8, 8, 8, 8]);
+
+    bindLightmaps(scene, atlases, [lightmap], 32);
+    expect([lightmap, map, unbakedMap].map(t => t.anisotropy)).toEqual([16, 16, 16]);
+
+    bindLightmaps(scene, atlases, [lightmap]);
+    expect([lightmap, map, unbakedMap].map(t => t.anisotropy)).toEqual([1, 1, 1]);
   });
 });
 import { contemplationView, plaqueView } from '../src/domain/contemplation';
@@ -249,5 +300,15 @@ describe('audio fade curve', () => {
     expect(sampleAudioFade(1.5, -0.5, PAUSE_FADE_MS + 10, PAUSE_FADE_MS)).toBe(0);
     expect(sampleAudioFade(-0.5, 1.5, PAUSE_FADE_MS / 2, PAUSE_FADE_MS)).toBeLessThanOrEqual(1);
     expect(sampleAudioFade(-0.5, 1.5, PAUSE_FADE_MS / 2, PAUSE_FADE_MS)).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('museum lighting calibration', () => {
+  it('calibrates overcast daylight near Blender exposure with positive key light and blind emission', () => {
+    expect(museumLighting.exposure).toBeCloseTo(0.78, 2);
+    expect(museumLighting.lightMapScale).toBeGreaterThan(0);
+    expect(museumLighting.lightMapScale).toBeLessThanOrEqual(1);
+    expect(museumLighting.blinds.emissiveIntensity).toBeGreaterThan(0.5);
+    expect(museumLighting.roomKeyLight.intensity).toBeGreaterThan(0);
   });
 });

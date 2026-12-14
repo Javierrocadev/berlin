@@ -1,7 +1,7 @@
 {
   "generator": "generate_ornament_textures.py",
   "seed": 20261210,
-  "source": "Original analytic geometry and seeded noise; no photographic inputs",
+  "source": "Original analytic geometry and seeded noise; hybrid CC0 micro-detail when present",
   "license": "CC0-1.0",
   "normal_convention": "OpenGL +Y",
   "resolution": [

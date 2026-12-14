@@ -31,7 +31,7 @@
         "triangle_budget": true,
         "byte_budget": true
       },
-      "bytes": 1271780,
+      "bytes": 4639732,
       "nodes": 11,
       "primitives": 25,
       "triangles": 55632,
@@ -62,7 +62,7 @@
         "manifest_materials": true,
         "triangle_budget": true
       },
-      "bytes": 2554136,
+      "bytes": 6773856,
       "nodes": 11,
       "primitives": 25,
       "triangles": 55632,
@@ -79,35 +79,35 @@
   },
   "lightmaps": {
     "floor": {
-      "mean": 0.3678916070975509,
-      "std": 0.30983518958496875,
-      "intensity": 3.75,
+      "mean": 0.3652344497979856,
+      "std": 0.30943603659249297,
+      "intensity": 4.0,
       "resolution": [
         1024,
         1024
       ]
     },
     "walls": {
-      "mean": 0.2328371502994712,
-      "std": 0.2608491957238651,
-      "intensity": 4.0,
+      "mean": 0.2086350839901594,
+      "std": 0.23832577554957413,
+      "intensity": 5.5,
       "resolution": [
         2048,
         2048
       ]
     },
     "ceiling": {
-      "mean": 0.38871461955550446,
-      "std": 0.35841569045466437,
-      "intensity": 3.25,
+      "mean": 0.3792571136374879,
+      "std": 0.35076596951402206,
+      "intensity": 3.5,
       "resolution": [
         1024,
         1024
       ]
     },
     "furniture": {
-      "mean": 0.15826571969424977,
-      "std": 0.19370401211075794,
+      "mean": 0.16330142675661571,
+      "std": 0.19750430667366312,
       "intensity": 8.0,
       "resolution": [
         1024,

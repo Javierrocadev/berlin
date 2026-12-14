@@ -4,8 +4,9 @@ import { MathUtils, PerspectiveCamera, Quaternion, Raycaster, Vector2, Vector3 }
 import { referencePose, sensorWidth } from '../configuration/scene';
 import { clampPitch, walk } from '../domain/walking';
 import { canSit, createBenchTrip, moveSeated, sampleBenchTrip, turnSeated,
-  type BenchTrip, type CameraPose, type NavigationMode, type NavigationRequest, type NavigationStatus } from '../domain/bench';
+  type BenchTrip, type CameraPose, type ContemplationTarget, type NavigationMode, type NavigationRequest, type NavigationStatus } from '../domain/bench';
 import { contemplationView, plaqueView } from '../domain/contemplation';
+import { creditPlaqueMeshName, creditPlaqueView } from '../domain/creditPlaque';
 import { artworkInteractionDistance, artworkTargetNames, createSurfaceProximity, findTargetObjects, plaqueTargetNames } from '../experience/interactionDistance';
 
 const commands = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyI', 'KeyJ', 'KeyK', 'KeyL']);
@@ -22,7 +23,7 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, onPlaq
   const hasMoved = useRef(false);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
   const mode = useRef<NavigationMode>('standing');
-  const contemplationTarget = useRef<'artwork' | 'plaque' | null>(null);
+  const contemplationTarget = useRef<ContemplationTarget | null>(null);
   const transition = useRef<{ trip: BenchTrip; elapsed: number; destination: 'standing' | 'seated' } | null>(null);
   const viewTransition = useRef<{ from: Vector3; to: Vector3; fromRotation: Quaternion; toRotation: Quaternion; fromFov: number; toFov: number; elapsed: number; destination: 'standing' | 'seated' | 'contemplation' } | null>(null);
   const reducedMotion = useRef(true);
@@ -38,9 +39,17 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, onPlaq
   }, [gl]);
 
   const publish = useCallback(() => {
-    const plaqueFocused = mode.current === 'contemplation' && contemplationTarget.current === 'plaque' && !viewTransition.current;
-    const state = { mode: mode.current, canSit: mode.current === 'standing' && canSit(camera.position.toArray()), plaqueFocused };
-    const signature = `${state.mode}:${state.canSit}:${state.plaqueFocused}`;
+    const activeTarget = mode.current === 'contemplation' ? contemplationTarget.current : null;
+    const plaqueFocused = activeTarget === 'plaque' && !viewTransition.current;
+    const creditFocused = activeTarget === 'credit' && !viewTransition.current;
+    const state: NavigationStatus = {
+      mode: mode.current,
+      canSit: mode.current === 'standing' && canSit(camera.position.toArray()),
+      contemplationTarget: activeTarget,
+      plaqueFocused,
+      creditFocused,
+    };
+    const signature = `${state.mode}:${state.canSit}:${state.contemplationTarget ?? ''}:${state.plaqueFocused}:${state.creditFocused}`;
     if (signature === published.current) return;
     published.current = signature;
     gl.domElement.setAttribute('aria-label', state.mode === 'seated' ? 'Explore from the museum bench' : 'Explore the museum room');
@@ -54,7 +63,11 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, onPlaq
     const lens = referencePose(targetMode === 'seated' ? 'seated' : 'standing').lens;
     const explorationFov = 2 * Math.atan(sensorWidth / (2 * lens * Math.max(1, camera.aspect))) * 180 / Math.PI;
     const targetFov = mode.current === 'contemplation' && contemplationTarget.current
-      ? (contemplationTarget.current === 'plaque' ? plaqueView(camera.aspect) : contemplationView(camera.aspect)).fov
+      ? (contemplationTarget.current === 'plaque'
+          ? plaqueView(camera.aspect)
+          : contemplationTarget.current === 'credit'
+            ? creditPlaqueView(camera.aspect)
+            : contemplationView(camera.aspect)).fov
       : explorationFov;
     if (viewTransition.current) viewTransition.current.toFov = targetFov;
     else camera.fov = targetFov;
@@ -273,6 +286,22 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, onPlaq
           contemplationTarget.current = 'plaque';
           const center = plaque.getWorldPosition(new Vector3());
           const view = plaqueView(camera.aspect);
+          const target = camera.clone();
+          target.position.copy(center).addScaledVector(new Vector3(...view.normal), view.distance);
+          target.lookAt(center);
+          travelTo(target.position, target.quaternion, view.fov, 'contemplation');
+          publish();
+        }
+      }
+      else if (belongsTo(creditPlaqueMeshName)) {
+        const credit = scene.getObjectByName(creditPlaqueMeshName);
+        if (credit && camera instanceof PerspectiveCamera) {
+          previous.current = { position: camera.position.clone(), quaternion: camera.quaternion.clone(), mode: mode.current as 'standing' | 'seated' };
+          clearInputs();
+          mode.current = 'contemplation';
+          contemplationTarget.current = 'credit';
+          const center = credit.getWorldPosition(new Vector3());
+          const view = creditPlaqueView(camera.aspect);
           const target = camera.clone();
           target.position.copy(center).addScaledVector(new Vector3(...view.normal), view.distance);
           target.lookAt(center);

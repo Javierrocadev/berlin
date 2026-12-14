@@ -13,12 +13,15 @@ import sys
 import tempfile
 import bpy
 import bmesh
+from mathutils import Vector
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_blockout as base
 BAKES = ROOT / 'blender/bakes'
+MATERIALS = ROOT / 'blender/materials'
+EXTRA_MATERIALS = MATERIALS / 'extra'
 WEB = ROOT / 'public/models'
 ATLAS = {
     'floor': (1024, ['Arch_Floor']),
@@ -339,9 +342,154 @@ out.save(root/'reconstruction/validation/phase5-bake-preview.png')
     subprocess.run([str(ROOT / '.venv/Scripts/python.exe'), '-c', command, str(ROOT)], check=True)
 
 
+def _load_image(path: Path, colorspace: str, check_existing: bool = True):
+    """Load an image from disk with explicit color space management."""
+    image = bpy.data.images.load(str(path), check_existing=check_existing)
+    image.colorspace_settings.name = colorspace
+    return image
+
+
+def _wire_pbr(
+    mat_name: str,
+    albedo_file: str,
+    roughness_file: str,
+    normal_file: str,
+    metallic_file: str | None = None,
+    normal_strength: float = 0.5,
+) -> None:
+    """Attach PBR maps from blender/materials/extra/ to a flat Principled BSDF material."""
+    mat = bpy.data.materials.get(mat_name)
+    if mat is None or not mat.use_nodes:
+        raise RuntimeError(f'Expected node-based material {mat_name}')
+    nt = mat.node_tree
+    bsdf = nt.nodes.get('Principled BSDF')
+    if bsdf is None:
+        raise RuntimeError(f'Missing Principled BSDF on {mat_name}')
+
+    uv = nt.nodes.new('ShaderNodeUVMap')
+    uv.uv_map = 'UVMap'
+
+    for filename, socket, colorspace in (
+        (albedo_file, 'Base Color', 'sRGB'),
+        (roughness_file, 'Roughness', 'Non-Color'),
+        *(([(metallic_file, 'Metallic', 'Non-Color')]) if metallic_file else []),
+    ):
+        tex = nt.nodes.new('ShaderNodeTexImage')
+        tex.image = _load_image(EXTRA_MATERIALS / filename, colorspace, check_existing=True)
+        tex.extension = 'REPEAT'
+        nt.links.new(uv.outputs['UV'], tex.inputs['Vector'])
+        nt.links.new(tex.outputs['Color'], bsdf.inputs[socket])
+
+    norm_tex = nt.nodes.new('ShaderNodeTexImage')
+    norm_tex.image = _load_image(EXTRA_MATERIALS / normal_file, 'Non-Color', check_existing=True)
+    norm_tex.extension = 'REPEAT'
+    norm_node = nt.nodes.new('ShaderNodeNormalMap')
+    norm_node.uv_map = 'UVMap'
+    norm_node.inputs['Strength'].default_value = normal_strength
+    nt.links.new(uv.outputs['UV'], norm_tex.inputs['Vector'])
+    nt.links.new(norm_tex.outputs['Color'], norm_node.inputs['Color'])
+    nt.links.new(norm_node.outputs['Normal'], bsdf.inputs['Normal'])
+
+
+def refresh_and_upgrade_materials() -> None:
+    """Reload updated material textures from disk, preserve SMB artwork, and wire extra CC0 PBR maps."""
+    for image in bpy.data.images:
+        norm_path = image.filepath.replace('\\', '/')
+        if '/materials/' in norm_path:
+            disk_path = MATERIALS / Path(norm_path).name
+            if disk_path.is_file():
+                if image.packed_file:
+                    image.unpack(method='REMOVE')
+                image.filepath = str(disk_path)
+                image.reload()
+                image.colorspace_settings.name = 'sRGB' if disk_path.stem.endswith('_albedo') else 'Non-Color'
+        elif 'plaque_die_welle_albedo.png' in norm_path:
+            plaque_path = ROOT / 'blender/textures/plaque_die_welle_albedo.png'
+            if plaque_path.is_file():
+                if image.packed_file:
+                    image.unpack(method='REMOVE')
+                image.filepath = str(plaque_path)
+                image.reload()
+                image.colorspace_settings.name = 'sRGB'
+
+    canvas_mat = bpy.data.materials.get('Mat_DieWelle_Canvas')
+    if canvas_mat is None:
+        canvas_obj = bpy.data.objects.get('DieWelle_Canvas')
+        if canvas_obj and canvas_obj.material_slots:
+            canvas_mat = canvas_obj.material_slots[0].material
+    if canvas_mat is None or not canvas_mat.use_nodes:
+        raise RuntimeError('Missing DieWelle_Canvas material')
+    smb_path = ROOT / 'references/die-welle-smb-4465309.AI967_001.jpg'
+    if not smb_path.is_file():
+        raise FileNotFoundError(f'Missing official SMB artwork: {smb_path}')
+    smb_image = _load_image(smb_path, 'sRGB', check_existing=False)
+    canvas_tex = next((n for n in canvas_mat.node_tree.nodes if n.type == 'TEX_IMAGE'), None)
+    if canvas_tex is None:
+        raise RuntimeError('Missing TEX_IMAGE node on DieWelle_Canvas material')
+    canvas_tex.image = smb_image
+    canvas_tex.extension = 'EXTEND'
+
+    normal_strengths = {
+        'P3_terracotta': 0.75,
+        'P3_marble_red': 0.65,
+        'P3_marble_dark': 0.65,
+        'P3_marble_cream': 0.65,
+        'P3_plaster_ceiling': 1.35,
+        'P3_gold_frame': 1.1,
+        'P3_bench_walnut': 0.8,
+    }
+    for mat_name, strength in normal_strengths.items():
+        mat = bpy.data.materials.get(mat_name)
+        if mat and mat.use_nodes:
+            for node in mat.node_tree.nodes:
+                if node.type == 'NORMAL_MAP':
+                    node.inputs['Strength'].default_value = strength
+
+    _wire_pbr('P3_dado_green', 'dado_green_albedo.png', 'dado_green_roughness.png', 'dado_green_normal.png', normal_strength=0.45)
+    _wire_pbr('P3_vestibule_teal', 'vestibule_teal_albedo.png', 'vestibule_teal_roughness.png', 'dado_green_normal.png', normal_strength=0.45)
+    _wire_pbr('P3_white_plaster', 'white_plaster_albedo.png', 'white_plaster_roughness.png', 'white_plaster_normal.png', normal_strength=0.50)
+    _wire_pbr('P3_bench_cream', 'bench_cream_albedo.png', 'bench_cream_roughness.png', 'white_plaster_normal.png', normal_strength=0.45)
+    _wire_pbr('P3_gold', 'gold_patina_albedo.png', 'gold_patina_roughness.png', 'gold_patina_normal.png', 'gold_patina_metallic.png', normal_strength=0.45)
+    _wire_pbr('P3_dark_bronze_mullion', 'dark_bronze_albedo.png', 'dark_bronze_roughness.png', 'dark_bronze_normal.png', 'dark_bronze_metallic.png', normal_strength=0.50)
+    _wire_pbr('P3_radiator_dark', 'dark_bronze_albedo.png', 'dark_bronze_roughness.png', 'dark_bronze_normal.png', 'dark_bronze_metallic.png', normal_strength=0.45)
+
+
+def tune_vestibule_lighting() -> None:
+    """Brighten Vestibule 2 evenly across ceiling, walls, and credit plaque without main-room bleed."""
+    collection = bpy.data.collections.get('Lighting') or bpy.context.scene.collection
+
+    def configure_area(name: str, location, aim, size_x: float, size_y: float, spread_deg: float, energy: float, color) -> None:
+        obj = bpy.data.objects.get(name)
+        if obj is None:
+            light = bpy.data.lights.new(name, 'AREA')
+            obj = bpy.data.objects.new(name, light)
+            collection.objects.link(obj)
+        elif obj.type != 'LIGHT':
+            raise RuntimeError(f'Expected light object for {name}')
+        obj.location = location
+        obj.rotation_mode = 'QUATERNION'
+        obj.rotation_quaternion = Vector(aim).to_track_quat('-Z', 'Y')
+        obj.data.shape = 'RECTANGLE'
+        obj.data.size = size_x
+        obj.data.size_y = size_y
+        obj.data.spread = math.radians(spread_deg)
+        obj.data.energy = energy
+        obj.data.color = color
+        obj.visible_camera = False
+        obj.visible_glossy = False
+
+    if bpy.data.objects.get('Light_Vestibule_2') is None:
+        raise RuntimeError('Missing Light_Vestibule_2')
+    configure_area('Light_Vestibule_2', (3.85, 1.435, 4.25), (0.0, 0.0, -1.0), 1.30, 2.00, 165.0, 240.0, (0.99, 0.99, 0.99))
+    configure_area('Light_Vestibule_2_WallWash', (3.45, 1.435, 2.35), (1.375, 0.0, -1.0), 1.30, 2.00, 150.0, 75.0, (1.0, 0.985, 0.96))
+    configure_area('Light_Vestibule_2_Bounce', (3.85, 1.435, 0.75), (0.0, 0.0, 1.0), 1.30, 2.00, 160.0, 100.0, (1.0, 0.98, 0.94))
+
+
 def main():
     hashes = {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest() for p in PROTECTED}
     bpy.ops.wm.open_mainfile(filepath=str(ROOT / 'blender/models/museum.blend'))
+    refresh_and_upgrade_materials()
+    tune_vestibule_lighting()
     for path in (BAKES, WEB / 'lightmaps'):
         path.mkdir(parents=True, exist_ok=True)
     triangles = consolidate()
@@ -359,17 +507,23 @@ def main():
     bpy.ops.file.pack_all()
     bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / 'blender/models/museum-baked.blend'))
     export(WEB / 'museum-high.glb', 92)
-    # Scale and re-pack in-memory maps for compact web GLB (leaving source files and museum-baked.blend untouched).
+    # Keep 1024x1024 material textures in the web GLB while fitting inside the 5 MB budget.
     for image in bpy.data.images:
-        norm_path = image.filepath.replace('\\', '/')
-        if '/materials/' in norm_path and image.size[0] > 512:
-            image.scale(512, 512)
-            image.pack()
-        elif image.name == 'ao_walls_export' and image.size[0] > 1024:
+        if image.name == 'ao_walls_export' and image.size[0] > 1024:
             image.scale(1024, 1024)
             image.pack()
-    export(WEB / 'museum.glb', 82)
-    assert (WEB / 'museum.glb').stat().st_size < 5_000_000
+    web_glb = WEB / 'museum.glb'
+    export(web_glb, 85)
+    if web_glb.stat().st_size >= 4_900_000:
+        export(web_glb, 78)
+    if web_glb.stat().st_size >= 4_900_000:
+        for image in bpy.data.images:
+            norm_path = image.filepath.replace('\\', '/')
+            if '/materials/extra/' in norm_path and image.size[0] > 768:
+                image.scale(768, 768)
+                image.pack()
+        export(web_glb, 78)
+    assert web_glb.stat().st_size < 5_000_000, web_glb.stat().st_size
     assert hashes == {p: hashlib.sha256((ROOT / p).read_bytes()).hexdigest() for p in PROTECTED}
     (ROOT / 'reconstruction/validation/phase5-preservation.json').write_text(json.dumps({'sha256': hashes, 'triangles': triangles}, indent=2), encoding='utf-8')
     contact_sheet()

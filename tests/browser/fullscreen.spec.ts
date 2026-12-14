@@ -16,10 +16,15 @@ test('loading and room occupy the viewport without surrounding text', async ({ p
   await expect(region).toHaveAttribute('data-state', 'ready', { timeout: 30000 });
   await expect(page.locator('canvas')).toBeVisible();
   await expect.poll(async () => page.locator('canvas').boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
+  await expect(page.locator('.museum-controls')).toHaveCount(0);
+  await expect(page.locator('.artwork-copy')).toHaveCount(0);
+  await expect(page.locator('.state-action')).toHaveCount(0);
   await page.locator('canvas').focus();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Look around' })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Contemplate the painting' })).toBeFocused();
-  await expect.poll(async () => (await page.locator('.museum-controls').boundingBox())!.width).toBeGreaterThan(1);
+  await expect(page.locator('.museum-controls')).toHaveCount(0);
+  await expect(page.locator('.artwork-copy')).toHaveCount(0);
+  await expect(page.locator('.state-action')).toHaveCount(0);
+  expect(await page.locator('header').evaluate(el => getComputedStyle(el).clipPath)).not.toBe('none');
 });

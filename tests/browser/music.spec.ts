@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { observeCamera, walkTo } from './navigation';
 
 const trackName = 'Clair_de_lune_(Claude_Debussy)_Suite_bergamasque.ogg';
 
@@ -12,6 +13,7 @@ test('lazy-loads music on play, renders single-SVG circular piano top-right, res
   page.on('request', request => requests.push(request.url()));
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await observeCamera(page);
   await page.goto('/');
 
   const region = page.getByRole('region', { name: 'Museum reference viewer' });
@@ -23,7 +25,17 @@ test('lazy-loads music on play, renders single-SVG circular piano top-right, res
   await expect(playButton).toHaveAttribute('data-playing', 'false');
   await expect(playButton.locator('svg')).toHaveCount(1);
   expect(
-    await playButton.locator('.piano-key').evaluateAll(els => els.length === 5 && els.every(el => getComputedStyle(el).animationName === 'none'))
+    await playButton.locator('.piano-key').evaluateAll(els => els.length === 7 && els.every(el => getComputedStyle(el).animationName === 'none'))
+  ).toBe(true);
+  expect(
+    await playButton.locator('.piano-white-key').evaluateAll(els =>
+      els.length === 4 &&
+      els.every(el => {
+        const s = getComputedStyle(el);
+        const o = parseFloat(s.opacity);
+        return s.fill === 'rgb(255, 255, 255)' && o > 0 && o < 0.5;
+      })
+    )
   ).toBe(true);
 
   const viewport = page.viewportSize()!;
@@ -53,9 +65,35 @@ test('lazy-loads music on play, renders single-SVG circular piano top-right, res
     loop: true,
   });
 
-  const contemplateButton = page.getByRole('button', { name: 'Contemplate the painting' });
-  await contemplateButton.focus();
-  await contemplateButton.click();
+  await walkTo(page, -1.2, -2.2);
+  const paintingPoint = await page.evaluate(() => {
+    const { scene, camera } = window.__museumProbe!;
+    const point = camera.position.clone().set(.075, 0, 0);
+    scene.getObjectByName('DieWelle_Canvas')!.localToWorld(point);
+    return [point.x, point.y, point.z] as [number, number, number];
+  });
+  const turn = await page.evaluate(([tx, ty, tz]) => {
+    const { camera } = window.__museumProbe!;
+    const dx = tx - camera.position.x, dy = ty - camera.position.y, dz = tz - camera.position.z;
+    const yaw = Math.atan2(-dx, -dz);
+    const pitch = Math.atan2(dy, Math.hypot(dx, dz));
+    return {
+      x: Math.atan2(Math.sin(camera.rotation.y - yaw), Math.cos(camera.rotation.y - yaw)) / .003,
+      y: (camera.rotation.x - pitch) / .003,
+    };
+  }, paintingPoint);
+  const canvasBox = (await page.locator('canvas').boundingBox())!;
+  const cx = canvasBox.x + canvasBox.width / 2, cy = canvasBox.y + canvasBox.height / 2;
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + turn.x, cy + turn.y);
+  await page.mouse.up();
+  const projected = await page.evaluate(([tx, ty, tz]) => {
+    const { camera } = window.__museumProbe!;
+    const v = camera.position.clone().set(tx, ty, tz).project(camera);
+    return { x: v.x, y: v.y };
+  }, paintingPoint);
+  await page.mouse.click(canvasBox.x + (projected.x + 1) * canvasBox.width / 2, canvasBox.y + (1 - projected.y) * canvasBox.height / 2);
   await expect(region).toHaveAttribute('data-navigation', 'contemplation');
   await expect(pauseButton).toBeVisible();
   expect(await page.locator('audio').evaluate((el: HTMLAudioElement) => el.paused)).toBe(false);
@@ -92,12 +130,19 @@ test('animates CSS piano keys only while playing and ignores Space on canvas', a
   const pauseButton = page.getByRole('button', { name: 'Pause music' });
   await expect(pauseButton).toHaveAttribute('data-playing', 'true');
   expect(await pauseButton.locator('.piano-black-key-0 polygon').first().evaluate(el => getComputedStyle(el).fill)).toBe('rgb(0, 0, 0)');
-  expect(await pauseButton.locator('.piano-black-key-0').evaluate(el => getComputedStyle(el).animationName)).toBe('piano-black-0');
+  expect(await pauseButton.locator('.piano-black-key-0').evaluate(el => getComputedStyle(el).animationName)).toBe('piano-press-once');
+  expect(await pauseButton.locator('.piano-white-key-0').evaluate(el => getComputedStyle(el).animationName)).toBe('piano-white-press-once');
+  expect(await pauseButton.locator('.piano-white-key-3').evaluate(el => getComputedStyle(el).animationName)).toBe('piano-white-press-once');
+  expect(
+    new Set(await pauseButton.locator('.piano-key').evaluateAll(els => els.map(el => getComputedStyle(el).animationDuration))).size
+  ).toBe(7);
   expect(await page.locator('audio').evaluate((el: HTMLAudioElement) => el.paused)).toBe(false);
 
   await pauseButton.click();
   await expect(playButton).toHaveAttribute('data-playing', 'false');
   expect(await playButton.locator('.piano-black-key-0').evaluate(el => getComputedStyle(el).animationName)).toBe('none');
+  expect(await playButton.locator('.piano-white-key-0').evaluate(el => getComputedStyle(el).animationName)).toBe('none');
+  expect(await playButton.locator('.piano-white-key-3').evaluate(el => getComputedStyle(el).animationName)).toBe('none');
   await expect.poll(() => page.locator('audio').evaluate((el: HTMLAudioElement) => el.paused)).toBe(true);
 });
 
