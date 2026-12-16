@@ -24,7 +24,7 @@ it.each([.25, .6, 1, 1.44, 1.78, 4])('frames the plaque inside the room at aspec
 
 it('preserves the author dedication, recording credit, and profile', () => {
   expect(creditPlaqueContent.eyebrow).toBe('javierroca');
-  expect(creditPlaqueContent.message).toBe('En unos días complicados esta es una pintura que me da paz, y esto intenta transportarme al mismo instante en el que tuve la oportunidad de disfrutarla, acompañada de una de las piezas musicales más bonitas que hay.');
+  expect(creditPlaqueContent.message).toBe('En días complicados esta es una pintura que me da mucha paz, y este proyecto intenta transportarme al mismo instante en el que tuve la oportunidad de disfrutarla, acompañada de mi pieza musical favorita.');
   expect(creditPlaqueContent.musicTitle).toBe('Clair de lune');
   expect(creditPlaqueContent.linkedinUrl).toBe('https://www.linkedin.com/in/javierrocap');
   expect('musicSubtitle' in creditPlaqueContent).toBe(false);

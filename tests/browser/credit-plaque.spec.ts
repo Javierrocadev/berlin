@@ -94,7 +94,7 @@ test('credit plaque outline stays active without range limit and opens centered 
     return Math.hypot(center.x, center.y);
   }, plaque)).toBeLessThan(.02);
   await expect(overlay).toBeVisible();
-  for (const text of ['javierroca', 'En unos días complicados', 'Clair de lune']) {
+  for (const text of ['javierroca', 'En días complicados', 'Clair de lune']) {
     await expect(overlay).toContainText(text);
   }
   for (const omitted of ['Claude Debussy', 'Suite bergamasque', 'Música']) {

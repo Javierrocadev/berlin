@@ -20,16 +20,18 @@ const textureUrls = atlases.map(atlas => `${base}models/lightmaps/${atlas.file}`
 
 function Museum({
   onReady,
+  onDownloadProgress,
   loader,
   ready,
   navigation,
 }: {
   onReady: () => void;
+  onDownloadProgress: (event: ProgressEvent<EventTarget>) => void;
   loader: GLTFLoader;
   ready: boolean;
   navigation: NavigationStatus;
 }) {
-  const { scene } = useLoader(loader, `${base}models/museum.glb`);
+  const { scene } = useLoader(loader, `${base}models/museum.glb`, undefined, onDownloadProgress);
   const textures = useTexture(textureUrls);
   const { gl, invalidate, camera } = useThree();
   // This viewer has a single scene instance; loader-cached resources stay shared.
@@ -137,6 +139,7 @@ export default function Viewer({
   ready,
   onNavigation,
   onReady,
+  onDownloadProgress,
   onError,
   onContemplate,
   onPlaqueClick,
@@ -163,6 +166,7 @@ export default function Viewer({
   ready: boolean;
   onNavigation: (state: NavigationStatus) => void;
   onReady: () => void;
+  onDownloadProgress: (event: ProgressEvent<EventTarget>) => void;
   onError: () => void;
 }) {
   const loader = useMuseumLoader(onError);
@@ -178,7 +182,7 @@ export default function Viewer({
     <LightingRig />
     <RoomCamera request={request} ready={ready} onNavigation={onNavigation} onContemplate={onContemplate} onPlaqueClick={onPlaqueClick} onBenchClick={onBenchClick} onBenchStand={onBenchStand} entrance={entrance} onEntranceComplete={onEntranceComplete} onFirstMove={onFirstMove} look={look} focusRoom={focusRoom} />
     <Suspense fallback={null}>
-      <Museum onReady={onReady} loader={loader} ready={ready} navigation={navigation} />
+      <Museum onReady={onReady} onDownloadProgress={onDownloadProgress} loader={loader} ready={ready} navigation={navigation} />
     </Suspense>
   </Canvas>;
 }

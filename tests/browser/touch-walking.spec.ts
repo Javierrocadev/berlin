@@ -1,0 +1,62 @@
+import { test, expect } from '@playwright/test';
+import { observeCamera, cameraPose } from './navigation';
+
+test('touch drag walks until released while the look sphere remains usable', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await observeCamera(page); await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Museum reference viewer' })).toHaveAttribute('data-state', 'ready', { timeout: 30000 });
+  const canvas = page.locator('.viewer canvas');
+  const box = (await canvas.boundingBox())!;
+  const x = box.x + box.width * .3, y = box.y + box.height * .6;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: { x: number; y: number; id: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+  const before = await cameraPose(page);
+  await touch('touchStart', [{ x, y, id: 1 }]);
+  await touch('touchMove', [{ x, y: y - 70, id: 1 }]);
+  await expect(page.locator('.walk-stick')).toBeVisible();
+  await expect.poll(async () => Math.hypot((await cameraPose(page)).x - before.x, (await cameraPose(page)).z - before.z)).toBeGreaterThan(.03);
+  const sphere = (await page.locator('.look-sphere').boundingBox())!;
+  const sx = sphere.x + sphere.width / 2, sy = sphere.y + sphere.height / 2;
+  const yaw = (await cameraPose(page)).yaw;
+  await touch('touchStart', [{ x, y: y - 70, id: 1 }, { x: sx, y: sy, id: 2 }]);
+  await touch('touchMove', [{ x, y: y - 70, id: 1 }, { x: sx + 25, y: sy, id: 2 }]);
+  await expect.poll(async () => (await cameraPose(page)).yaw).not.toBe(yaw);
+  await touch('touchEnd', []);
+  await expect(page.locator('.walk-stick')).toBeHidden();
+  const stopped = await cameraPose(page);
+  await page.waitForTimeout(200);
+  expect(await cameraPose(page)).toEqual(stopped);
+});
+
+
+test('walking starts only in the lower 75 percent and touch focus keeps keyboard indication', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await observeCamera(page); await page.goto('/');
+  await expect(page.getByRole('region', { name: 'Museum reference viewer' })).toHaveAttribute('data-state', 'ready', { timeout: 30000 });
+  const canvas = page.locator('.viewer canvas');
+  const box = (await canvas.boundingBox())!;
+  const x = box.x + box.width * .3, top = box.y + box.height * .15;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: { x: number; y: number; id: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+  const before = await cameraPose(page);
+  await touch('touchStart', [{ x, y: top, id: 1 }]);
+  await touch('touchMove', [{ x, y: top + 70, id: 1 }]);
+  await page.waitForTimeout(200);
+  await expect(page.locator('.walk-stick')).toBeHidden();
+  expect(await cameraPose(page)).toEqual(before);
+  await touch('touchEnd', []);
+  const within = box.y + box.height * .35;
+  await touch('touchStart', [{ x, y: within, id: 3 }]);
+  await touch('touchMove', [{ x, y: within + 70, id: 3 }]);
+  await expect(page.locator('.walk-stick')).toBeVisible();
+  await touch('touchEnd', []);
+  const eye = (await page.locator('.look-sphere').boundingBox())!;
+  await touch('touchStart', [{ x: eye.x + eye.width / 2, y: eye.y + eye.height / 2, id: 2 }]);
+  await touch('touchEnd', []);
+  await expect(canvas).toBeFocused();
+  expect(await canvas.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('none');
+  await page.keyboard.press('Tab');
+  await canvas.focus();
+  await page.keyboard.press('Shift');
+  expect(await canvas.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
+});

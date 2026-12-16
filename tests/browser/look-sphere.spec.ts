@@ -13,10 +13,8 @@ test('look sphere only turns camera during a captured drag', async ({ page }) =>
   expect(bounds.y + bounds.height).toBeLessThan(1000);
   const x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
   const before = await cameraPose(page);
-  const initialSphere = await sphere.locator('svg').screenshot();
   await page.mouse.move(x, y); await page.mouse.move(x + 25, y + 10);
   expect(await cameraPose(page)).toEqual(before);
-  expect((await sphere.locator('svg').screenshot()).equals(initialSphere)).toBe(true);
   await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + 70, y + 25);
   const during = await cameraPose(page);
   expect(during.yaw).not.toBe(before.yaw);

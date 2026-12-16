@@ -19,7 +19,7 @@ export const creditPlaqueOutlineCenter = toWorld([plaqueBackX + 0.0005, yMid, pl
 
 export const creditPlaqueContent = {
   eyebrow: 'javierroca',
-  message: 'En unos días complicados esta es una pintura que me da paz, y esto intenta transportarme al mismo instante en el que tuve la oportunidad de disfrutarla, acompañada de una de las piezas musicales más bonitas que hay.',
+  message: 'En días complicados esta es una pintura que me da mucha paz, y este proyecto intenta transportarme al mismo instante en el que tuve la oportunidad de disfrutarla, acompañada de mi pieza musical favorita.',
   musicTitle: 'Clair de lune',
   linkedinLabel: 'Ver perfil en LinkedIn',
   linkedinUrl: 'https://www.linkedin.com/in/javierrocap',

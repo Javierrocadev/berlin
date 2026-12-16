@@ -7,6 +7,7 @@ import type { NavigationRequest, NavigationStatus } from './domain/bench';
 import { LookSphere } from './components/LookSphere';
 import { MusicToggle } from './components/MusicToggle';
 import { CreditOverlay } from './components/CreditOverlay';
+import { downloadPercent } from './experience/downloadProgress';
 
 const Viewer = lazy(() => import('./experience/Viewer'));
 const musicSrc = `${import.meta.env.BASE_URL}music/${encodeURIComponent('Clair_de_lune_(Claude_Debussy)_Suite_bergamasque.ogg')}`;
@@ -35,6 +36,8 @@ function App() {
   const [navigation, setNavigation] = useState<NavigationStatus>({ mode: 'standing', canSit: false, contemplationTarget: null, plaqueFocused: false, creditFocused: false });
   const [request, setRequest] = useState<NavigationRequest>({ id: 0, action: 'reset', animate: false });
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [modelProgress, setModelProgress] = useState<number | null>(null);
+  const onDownloadProgress = useCallback((event: ProgressEvent<EventTarget>) => setModelProgress(downloadPercent(event)), []);
   const [showWalkingHint, setShowWalkingHint] = useState(true);
   const [showEntranceTitle, setShowEntranceTitle] = useState(true);
   const onFirstMove = useCallback(() => setShowEntranceTitle(false), []);
@@ -95,12 +98,16 @@ function App() {
       <div className="viewer">
         {status === 'loading' && entrance !== 'done' && <div className="entrance-overlay" data-revealing={entrance !== 'loading'} role="status" aria-label="Loading the room">
           <img src={`${import.meta.env.BASE_URL}artworks/die-welle-smb.webp`} alt="" />
-          {entrance === 'loading' && <progress aria-label="Loading the room" />}
+          {entrance === 'loading' && <div className="entrance-progress">
+            {modelProgress !== null && modelProgress < 100 && <span aria-hidden="true">Loading model · {modelProgress}%</span>}
+            {modelProgress === 100 && <span aria-hidden="true">Preparando la sala</span>}
+            <progress aria-label="Loading the room" aria-valuetext={modelProgress !== null && modelProgress < 100 ? `3D model download: ${modelProgress}%` : undefined} max={100} value={modelProgress !== null && modelProgress < 100 ? modelProgress : undefined} />
+          </div>}
         </div>}
         {status === 'loading' && (entrance === 'revealing' || entrance === 'travel') && <button className="entrance-skip" onClick={finishEntrance}>Skip entrance</button>}
         {status === 'error' ? <FailureMessage /> : <ViewerBoundary onError={onError}>
           <Suspense fallback={null}>
-            <Viewer request={request} ready={status === 'ready'} onNavigation={setNavigation} onReady={onReady} onError={onError} onContemplate={enterContemplation} onPlaqueClick={noop} onBenchClick={onBenchClick} onBenchStand={onBenchStand} navigation={navigation} entrance={entrance} onEntranceComplete={finishEntrance} onFirstMove={onFirstMove} look={look} focusRoom={focusRoom} />
+            <Viewer request={request} ready={status === 'ready'} onNavigation={setNavigation} onReady={onReady} onDownloadProgress={onDownloadProgress} onError={onError} onContemplate={enterContemplation} onPlaqueClick={noop} onBenchClick={onBenchClick} onBenchStand={onBenchStand} navigation={navigation} entrance={entrance} onEntranceComplete={finishEntrance} onFirstMove={onFirstMove} look={look} focusRoom={focusRoom} />
           </Suspense>
         </ViewerBoundary>}
         {status === 'ready' && navigation.plaqueFocused && (
@@ -137,7 +144,7 @@ function App() {
       </div>
       {status !== 'error' && (entrance === 'travel' || entrance === 'done') && showEntranceTitle && <div className="entrance-title"><h2>The Wave</h2><p>Alte Nationalgalerie · Berlin</p></div>}
       {status === 'ready' && !contemplating && !transitioning && <LookSphere onLook={(dx, dy) => look.current(dx, dy)} onPointerStart={() => focusRoom.current()} disabled={false} />}
-      {status === 'ready' && !contemplating && !transitioning && showWalkingHint && <div className="walking-hint" aria-hidden="true"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>}
+      {status === 'ready' && !contemplating && !transitioning && showWalkingHint && <div className="walking-hint" aria-hidden="true"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Drag to walk</span></div>}
       {stateAction && (
         <button
           type="button"

@@ -1,3 +1,4 @@
+import { downloadPercent } from '../src/experience/downloadProgress';
 import { describe, expect, it } from 'vitest';
 import { Mesh, MeshStandardMaterial, PlaneGeometry, Scene, Texture } from 'three';
 import { toWorld, referencePose } from '../src/configuration/scene';
@@ -310,5 +311,15 @@ describe('museum lighting calibration', () => {
     expect(museumLighting.lightMapScale).toBeLessThanOrEqual(1);
     expect(museumLighting.blinds.emissiveIntensity).toBeGreaterThan(0.5);
     expect(museumLighting.roomKeyLight.intensity).toBeGreaterThan(0);
+  });
+});
+
+
+describe('model download progress', () => {
+  it('only reports a percentage when the download size is known', () => {
+    expect(downloadPercent({ lengthComputable: true, loaded: 25, total: 100 })).toBe(25);
+    expect(downloadPercent({ lengthComputable: false, loaded: 25, total: 100 })).toBeNull();
+    expect(downloadPercent({ lengthComputable: true, loaded: 0, total: 0 })).toBeNull();
+    expect(downloadPercent({ lengthComputable: true, loaded: 100, total: 100 })).toBe(100);
   });
 });

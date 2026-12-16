@@ -22,6 +22,9 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, onPlaq
   const keys = useRef(new Set<string>());
   const hasMoved = useRef(false);
   const drag = useRef<{ id: number; x: number; y: number } | null>(null);
+  // Touch walking: a floating virtual stick anchored where the finger lands.
+  const stick = useRef<{ id: number; x: number; y: number; forward: number; side: number } | null>(null);
+  const stickView = useRef<HTMLDivElement | null>(null);
   const mode = useRef<NavigationMode>('standing');
   const contemplationTarget = useRef<ContemplationTarget | null>(null);
   const transition = useRef<{ trip: BenchTrip; elapsed: number; destination: 'standing' | 'seated' } | null>(null);
@@ -36,6 +39,10 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, onPlaq
     const pointer = drag.current;
     drag.current = null;
     if (pointer && gl.domElement.hasPointerCapture(pointer.id)) gl.domElement.releasePointerCapture(pointer.id);
+    const touch = stick.current;
+    stick.current = null;
+    if (touch && gl.domElement.hasPointerCapture(touch.id)) gl.domElement.releasePointerCapture(touch.id);
+    stickView.current?.setAttribute('data-active', 'false');
   }, [gl]);
 
   const publish = useCallback(() => {
@@ -232,22 +239,73 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, onPlaq
       invalidate();
     };
     const up = (event: KeyboardEvent) => { keys.current.delete(event.code); };
+    const setInputModality = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') canvas.dataset.touchFocus = '';
+      else delete canvas.dataset.touchFocus;
+    };
+    const restoreKeyboardFocus = () => { delete canvas.dataset.touchFocus; };
+    const view = document.createElement('div');
+    view.className = 'walk-stick';
+    view.setAttribute('aria-hidden', 'true');
+    view.setAttribute('data-active', 'false');
+    view.appendChild(document.createElement('span'));
+    canvas.parentElement?.appendChild(view);
+    stickView.current = view;
+    const stickRadius = 56, stickDeadZone = .15;
+    const updateStick = (clientX: number, clientY: number) => {
+      const touch = stick.current;
+      if (!touch) return;
+      const dx = clientX - touch.x, dy = clientY - touch.y;
+      const distance = Math.hypot(dx, dy);
+      const amount = Math.min(1, distance / stickRadius);
+      const ux = distance ? dx / distance : 0, uy = distance ? dy / distance : 0;
+      // Remap past the dead zone so speed ramps smoothly from zero to full.
+      const speed = amount < stickDeadZone ? 0 : (amount - stickDeadZone) / (1 - stickDeadZone);
+      touch.side = ux * speed;
+      touch.forward = -uy * speed;
+      const knob = view.firstElementChild as HTMLElement | null;
+      if (knob) knob.style.transform = `translate(${ux * amount * stickRadius}px, ${uy * amount * stickRadius}px)`;
+      if (distance > 8) view.setAttribute('data-active', 'true');
+    };
     const pointerDown = (event: PointerEvent) => {
-      // Touch keeps native page scrolling until dedicated mobile controls exist.
-      if (!ready || mode.current === 'contemplation' || transition.current || event.pointerType === 'touch' || event.button !== 0 || drag.current) return;
+      if (event.pointerType === 'touch') {
+        if (!ready || mode.current === 'contemplation' || transition.current || viewTransition.current || stick.current) return;
+        const bounds = canvas.getBoundingClientRect();
+        if (event.clientY < bounds.top + bounds.height * .25) return;
+        canvas.setPointerCapture(event.pointerId);
+        stick.current = { id: event.pointerId, x: event.clientX, y: event.clientY, forward: 0, side: 0 };
+        view.style.left = `${event.clientX - bounds.left}px`;
+        view.style.top = `${event.clientY - bounds.top}px`;
+        updateStick(event.clientX, event.clientY);
+        invalidate();
+        return;
+      }
+      if (!ready || mode.current === 'contemplation' || transition.current || event.button !== 0 || drag.current) return;
       canvas.focus({ preventScroll: true });
       canvas.setPointerCapture(event.pointerId);
       drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
     };
     const pointerMove = (event: PointerEvent) => {
       if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 4) press.moved = true;
+      if (stick.current?.id === event.pointerId) { updateStick(event.clientX, event.clientY); invalidate(); return; }
       const pointer = drag.current;
       if (!pointer || pointer.id !== event.pointerId) return;
       lookBy(event.clientX - pointer.x, event.clientY - pointer.y);
       pointer.x = event.clientX; pointer.y = event.clientY;
       invalidate();
     };
-    const pointerUp = (event: PointerEvent) => { if (drag.current?.id === event.pointerId) clearInputs(); };
+    const pointerUp = (event: PointerEvent) => {
+      if (stick.current?.id === event.pointerId) {
+        if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+        stick.current = null;
+        view.setAttribute('data-active', 'false');
+      }
+      if (drag.current?.id === event.pointerId) clearInputs();
+    };
+    const lostCapture = (event: PointerEvent) => {
+      if (stick.current?.id === event.pointerId) { stick.current = null; view.setAttribute('data-active', 'false'); }
+      if (drag.current?.id === event.pointerId) clearInputs();
+    };
     let press: { x: number; y: number; moved: boolean } | null = null;
     const rememberPress = (event: PointerEvent) => { press = event.button === 0 ? { x: event.clientX, y: event.clientY, moved: false } : null; };
     const selectAt = (clientX: number, clientY: number) => {
@@ -316,6 +374,8 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, onPlaq
       if (!start || start.moved || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 4) return;
       selectAt(event.clientX, event.clientY);
     };
+    document.addEventListener('pointerdown', setInputModality, true);
+    document.addEventListener('keydown', restoreKeyboardFocus, true);
     canvas.addEventListener('pointerdown', rememberPress);
     canvas.addEventListener('click', select);
     canvas.addEventListener('keydown', down);
@@ -324,7 +384,7 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, onPlaq
     canvas.addEventListener('pointermove', pointerMove);
     canvas.addEventListener('pointerup', pointerUp);
     canvas.addEventListener('pointercancel', pointerUp);
-    canvas.addEventListener('lostpointercapture', clearInputs);
+    canvas.addEventListener('lostpointercapture', lostCapture);
     canvas.addEventListener('blur', clearInputs);
     window.addEventListener('blur', clearInputs);
     document.addEventListener('visibilitychange', clearInputs);
@@ -332,6 +392,9 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, onPlaq
       clearInputs();
       look.current = () => {};
       focusRoom.current = () => {};
+      document.removeEventListener('pointerdown', setInputModality, true);
+      document.removeEventListener('keydown', restoreKeyboardFocus, true);
+      delete canvas.dataset.touchFocus;
       canvas.removeEventListener('pointerdown', rememberPress);
       canvas.removeEventListener('click', select);
       canvas.removeEventListener('keydown', down);
@@ -340,7 +403,9 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, onPlaq
       canvas.removeEventListener('pointermove', pointerMove);
       canvas.removeEventListener('pointerup', pointerUp);
       canvas.removeEventListener('pointercancel', pointerUp);
-      canvas.removeEventListener('lostpointercapture', clearInputs);
+      canvas.removeEventListener('lostpointercapture', lostCapture);
+      view.remove();
+      stickView.current = null;
       canvas.removeEventListener('blur', clearInputs);
       window.removeEventListener('blur', clearInputs);
       document.removeEventListener('visibilitychange', clearInputs);
@@ -376,10 +441,11 @@ export function RoomCamera({ request, ready, onNavigation, onContemplate, onPlaq
       else { applyPose(sampleBenchTrip(current.trip, current.elapsed / current.trip.duration)); invalidate(); }
       return;
     }
-    if (!keys.current.size) return;
+    const touch = stick.current;
+    if (!keys.current.size && !touch) return;
     const held = (...codes: string[]) => Number(codes.some(code => keys.current.has(code)));
-    const forward = held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown');
-    const side = held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft');
+    const forward = MathUtils.clamp(held('KeyW', 'ArrowUp') - held('KeyS', 'ArrowDown') + (touch?.forward ?? 0), -1, 1);
+    const side = MathUtils.clamp(held('KeyD', 'ArrowRight') - held('KeyA', 'ArrowLeft') + (touch?.side ?? 0), -1, 1);
     const dt = Math.min(delta, .05);
     const turn = (held('KeyJ') - held('KeyL')) * dt;
     camera.rotation.y = mode.current === 'seated' ? turnSeated(camera.rotation.y, turn) : camera.rotation.y + turn;
